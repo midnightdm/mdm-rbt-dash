@@ -1,0 +1,43 @@
+{
+  "name": "mdm-rbt-dash",
+  "version": "1.1.0",
+  "description": "Widescreen dashboard of Riverboat Tracker live data in vanilla JS",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "backup": "node backup-bundle.js",
+    "restore": "node restore-bundle.js",
+    "build": "webpack --config .config/webpack.config.js",
+    "build-wcc": "webpack ./src/wcc.js --output-path ./dist/wcc/",
+    "deploy-dev": "node local-scripts/deploy-jeepcloud.js",
+    "deploy": "npm run build && node local-scripts/deploy-jeepcloud.js"
+  },
+  "keywords": [],
+  "author": "\"Mike Winkel\"",
+  "license": "ISC",
+  "devDependencies": {
+    "copy-webpack-plugin": "^11.0.0",
+    "dotenv-cli": "^6.0.0",
+    "dotenv-webpack": "^8.0.1",
+    "html-webpack-plugin": "^5.5.0",
+    "webpack": "^5.91.0",
+    "webpack-cli": "^4.10.0"
+  },
+  "dependencies": {
+    "body-parser": "^1.20.0",
+    "firebase": "^9.6.3",
+    "firebase-functions": "^3.21.2",
+    "firebase-tools": "^11.8.0",
+    "javascript-time-ago": "^2.3.10",
+    "remove-strict-webpack-plugin": "^0.1.2",
+    "ssh2-sftp-client": "^9.0.4"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/midnightdm/mdm-rbt-dash.git"
+  },
+  "bugs": {
+    "url": "https://github.com/midnightdm/mdm-rbt-dash/issues"
+  },
+  "homepage": "https://github.com/midnightdm/mdm-rbt-dash#readme"
+}

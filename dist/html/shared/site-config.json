@@ -1,0 +1,171 @@
+{
+  "fetchLiveScanUrl": "https://mongorest.riverboattracker.com/live/json",
+  "lab": "_ABCDEFGHIJKLMNOPQRSTUVWXYZ*#@&~1234567890abcdefghijklmnopqrstuvwxyz",  
+  "sites":{
+    "qc": {
+      "siteID": "qc",
+      "videoProgram": {
+        "date": 5,
+        "sec": 0,
+        "min": 0,
+        "videoIsFull": false,
+        "hour": 2,
+        "month": 11,
+        "source": "waypoint-notifications.m3u8",
+        "title": "Waypoint Notifications"
+      },
+      "showVideoOn": true,
+      "videoIsFull": false,
+      "mapZoomLevel": 15,
+      "privateMode": false,
+      "siteMile": 486,
+      "siteName": "Quad Cities",
+      "zoom": 0,
+      "promoSources": [
+        "promo1-melody.m3u8",
+        "promo2-duchess.m3u8",
+        "promo3-queen.m3u8",
+        "promo-lock.m3u8"
+      ],
+      "videoIsPassingCloseup": false,
+      "tvMode": true,
+      "srcID": "Port Byron",
+      "showVideo": true,
+      "siteCenter": {
+        "lng": -90.4997822,
+        "lat": 41.5350474
+      },
+      "vesselsInRange": [
+        "None"
+      ],
+      "isDisabled": false,
+      "resetTime": [
+        {
+          "sec": 30,
+          "min": 35
+        }
+      ],
+      "siteIsListed": true,
+      "idTime": [
+        {
+          "sec": 45,
+          "min": 59,
+          "videoIsFull": true
+        }
+      ],
+      "mapDefaultRange": 20
+    },
+
+    "regional": {
+      "videoProgram": {
+        "date": 5,
+        "sec": 0,
+        "min": 0,
+        "videoIsFull": false,
+        "hour": 2,
+        "month": 11,
+        "source": "waypoint-notifications.m3u8",
+        "title": "Waypoint Notifications"
+      },
+      "showVideoOn": true,
+      "videoIsFull": false,
+      "mapZoomLevel": 9,
+      "privateMode": false,
+      "siteMile": 486,
+      "mapDefaultRange": 100,
+      "zoom": 0,
+      "promoSources": [
+        "promo1-melody.m3u8",
+        "promo2-duchess.m3u8",
+        "promo3-queen.m3u8",
+        "promo-lock.m3u8"
+      ],
+      "videoIsPassingCloseup": false,
+      "tvMode": true,
+      "srcID": "PortByron",
+      "siteID": "regional",
+      "vesselsInRange": [
+        "None"
+      ],
+      "isDisabled": false,
+      "resetTime": [
+        {
+          "sec": 30,
+          "min": 35
+        }
+      ],
+      "siteIsListed": true,
+      "idTime": [
+        {
+          "sec": 45,
+          "min": 59,
+          "videoIsFull": true
+        }
+      ],
+      "siteCenter": {
+        "lat": 41.85002,
+        "lng": -90.184084
+      },
+      "showVideo": true,
+      "siteName": "Regional View"
+    },
+
+    "clinton": {
+      "videoProgram": {
+        "date": 5,
+        "sec": 0,
+        "min": 0,
+        "videoIsFull": false,
+        "hour": 2,
+        "month": 11,
+        "source": "waypoint-notifications.m3u8",
+        "title": "Waypoint Notifications"
+      },
+      "showVideoOn": true,
+      "videoIsFull": false,
+      "privateMode": false,
+      "zoom": 0,
+      "promoSources": [
+        "promo1-melody.m3u8",
+        "promo2-duchess.m3u8",
+        "promo3-queen.m3u8",
+        "promo-buell.m3u8",
+        "promo-drawbridge.m3u8",
+        "promo-lock.m3u8",
+        "promo-angiechuck.m3u8"
+      ],
+      "videoIsPassingCloseup": false,
+      "tvMode": true,
+      "showVideo": true,
+      "siteCenter": {
+        "lng": -90.184084,
+        "lat": 41.85002
+      },
+      "siteID": "clinton",
+      "siteMile": 519,
+      "siteName": "Clinton, IA",
+      "vesselsInRange": [
+        "None"
+      ],
+      "isDisabled": false,
+      "resetTime": [
+        {
+          "sec": 30,
+          "min": 35
+        }
+      ],
+      "siteIsListed": true,
+      "idTime": [
+        {
+          "sec": 45,
+          "min": 59,
+          "videoIsFull": true
+        }
+      ],
+      "mapDefaultRange": 20,
+      "srcID": "CabinUR",
+      "mapZoomLevel": 13
+    }
+  }
+}
+  

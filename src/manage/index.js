@@ -1,0 +1,1 @@
+//JS for manage page

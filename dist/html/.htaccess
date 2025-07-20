@@ -1,0 +1,60 @@
+# Enable rewrite engine
+RewriteEngine On
+
+RewriteRule ^debug-htaccess$ - [E=HTACCESS_ACTIVE:true]
+
+
+
+# -------------------------------
+# Handle static file pass-through
+# -------------------------------
+# Let common static assets through without rewrite
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule \.(js|css|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|eot|mp4|webm|ogg)$ - [L]
+
+# Also allow asset folders to pass through untouched
+RewriteRule ^(images|js|css|shared|stream|cgi|wcc|other)/ - [L]
+
+# -------------------------------
+# Redirect legacy or subdomain landings (optional)
+# -------------------------------
+# Example: redirect old subdomain-style dashboard homepage to new path
+RewriteCond %{HTTP_HOST} ^(www\.)?dashboard\.qcrivertraffic\.com$ [NC]
+RewriteRule ^$ /dashboard/qc [R=301,L]
+
+RewriteCond %{HTTP_HOST} ^(www\.)?clintonrivertraffic\.com$ [NC]
+RewriteRule ^$ /dashboard/clinton [R=301,L]
+
+# -------------------------------
+# Route section-based requests
+# -------------------------------
+# /app/anything → /app/index.php
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^app/(.*)$ /app/index.php [QSA,L]
+
+# /dashboard/anything → /dashboard/index.php
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^dashboard/(.*)$ /dashboard/index.php [QSA,L]
+
+# Future: /manage/ or /admin/
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(manage|admin)/(.*)$ /$1/index.php [QSA,L]
+
+# -------------------------------
+# City-level landing pages
+# -------------------------------
+# Examples:
+# /clinton → hero/index.php?city=clinton
+# /qc/10 → hero/index.php?city=qc&range=10
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^([^/]+)/?([0-9]+)?/?$ /index.php?city=$1&range=$2 [QSA,L]
+
+# -------------------------------
+# Fallback to hero/index for root
+# -------------------------------
+RewriteCond %{REQUEST_URI} ^/?$
+RewriteRule ^$ /index.php [L]
