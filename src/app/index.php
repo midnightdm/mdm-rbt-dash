@@ -62,9 +62,17 @@ $json = json_encode($obj);
     <title><?= $title ?> Interactive</title>
     <link rel="stylesheet" href="/css/app.css">
     <link rel="stylesheet" href="/css/map.css">
+    <link rel="stylesheet" href="/css/mapsmobile.css">
+
+    <!-- Replace FontAwesome JS with CSS version -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Merriweather+Sans:wght@400;600;700&family=Rubik:wght@400;500;600&display=swap" rel="stylesheet">
+    
+
 </head>
 <body>
     <header>
@@ -88,7 +96,7 @@ $json = json_encode($obj);
                 <span id="mobile-range-display">Range: <span id="mobile-range-value">20</span> miles</span>
                 <span class="mobile-live-count" id="mobile-live-count">0 LIVE</span>
             </div>
-            
+
             <ul class="nav-menu" id="nav-menu">
                 <li class="nav-item mobile-only">
                     <button class="nav-button mobile-menu-toggle" id="mobile-toggle">
@@ -255,7 +263,7 @@ $json = json_encode($obj);
                             <button class="carousel-btn" id="carousel-prev">‹</button>
                         </div>
                         
-                        <div class="mobile-carousel-controls mobile-carousel-next" id="mobile-carousel-next-ctrl" style="display: none;">
+                        <div class="mobile-carousel-controls mobile-carousel-next" id="mobile-carousel-next" style="display: none;">
                             <button class="carousel-btn" id="carousel-next">›</button>
                         </div>
                         
@@ -367,11 +375,11 @@ $json = json_encode($obj);
         console.log('Google Maps API loaded via callback');
         // Maps will be initialized when modules load
     };
-</script>
-<script async defer
+   </script>
+   <script async defer
     src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA6KlSt8IQBSm7TiDszs29bhKaVev-e1Tw&callback=initMap">
-</script>  
-    <script src="/js/app/index.js" defer></script>
-    <script src="https://kit.fontawesome.com/3c0b99510f.js" crossorigin="anonymous"></script>
+   </script>  
+   <script src="/js/app/index.js" defer></script>
+    
 </body>
 </html>

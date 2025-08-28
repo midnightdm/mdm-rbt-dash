@@ -1,3 +1,6 @@
+import stateManager from '../shared/StateManager.js';
+import viewManager from '../shared/ViewManager.js';
+
 // src/app/index.js - Core navigation and routing only
 class RiverboatApp {
     constructor() {
@@ -13,19 +16,93 @@ class RiverboatApp {
         this.init();
     }
 
-    init() {
-        console.log('Initializing Riverboat App', {
-            currentPage: this.currentPage,
-            siteID: this.siteID,
-            range: this.range,
-            brand: this.brand
+    async init() {
+    console.log('🚀 STEP 1: Starting RiverboatApp initialization');
+    
+      try {
+         console.log('🚀 STEP 2: Initializing state manager...');
+         await this.initializeStateManager();
+         console.log('✅ STEP 2: State manager initialized');
+
+         console.log('🚀 STEP 3: Setting up event listeners...');
+         this.setupEventListeners();
+         console.log('✅ STEP 3: Event listeners setup');
+
+         console.log('🚀 STEP 4: Setting up tooltips...');
+         this.setupTooltips();
+         console.log('✅ STEP 4: Tooltips setup');
+
+         console.log('🚀 STEP 5: Updating site info...');
+         this.updateSiteInfo();
+         console.log('✅ STEP 5: Site info updated');
+
+         console.log('🚀 STEP 6: Showing page:', this.currentPage);
+         this.showPage(this.currentPage);
+         console.log('✅ STEP 6: Page shown');
+
+         console.log('🚀 STEP 7: Updating navigation...');
+         this.updateActiveNavButton();
+         console.log('✅ STEP 7: Navigation updated');
+
+         console.log('🎉 RiverboatApp initialization COMPLETE!');
+      } catch (error) {
+         console.error('💥 RiverboatApp initialization FAILED:', error);
+      }
+    }
+
+async initializeStateManager() {
+        try {
+            // Initialize state manager with app data
+            const initialState = {
+                currentPage: this.currentPage,
+                viewMode: 'tiles', // Default view mode
+                mapMode: 'roadmap', // Default map mode
+                mobileMenuOpen: false
+            };
+            
+            // Set initial state if not already set
+            Object.keys(initialState).forEach(key => {
+                if (stateManager.getState(key) === undefined) {
+                    stateManager.setState({ [key]: initialState[key] });
+                }
+            });
+            
+            // Initialize view manager
+            viewManager.initialize();
+            
+            // Subscribe to state changes
+            this.setupStateSubscriptions();
+            
+            console.log('State management initialized');
+        } catch (error) {
+            console.warn('Failed to initialize state management:', error);
+        }
+    }
+
+    setupStateSubscriptions() {
+        // Subscribe to view mode changes
+        stateManager.subscribe('viewMode', (viewMode) => {
+            this.updateViewModeButtons(viewMode);
+            if (this.currentModule && this.currentModule.setViewMode) {
+                this.currentModule.setViewMode(viewMode);
+            }
         });
 
-        this.setupEventListeners();
-        this.setupTooltips();
-        this.updateSiteInfo();
-        this.showPage(this.currentPage);
-        this.updateActiveNavButton();
+        // Subscribe to map mode changes
+        stateManager.subscribe('mapMode', (mapMode) => {
+            this.updateMapTypeButtons(mapMode);
+            if (this.currentModule && this.currentModule.setMapType) {
+                this.currentModule.setMapType(mapMode);
+            }
+        });
+
+        // Subscribe to mobile menu changes
+        stateManager.subscribe('mobileMenuOpen', (isOpen) => {
+            const navMenu = document.getElementById('nav-menu');
+            if (navMenu) {
+                navMenu.classList.toggle('mobile-open', isOpen);
+            }
+        });
     }
 
     setupEventListeners() {
@@ -33,17 +110,19 @@ class RiverboatApp {
         document.querySelectorAll('.nav-button').forEach(button => {
             button.addEventListener('click', (e) => {
                 const page = e.target.dataset.page;
-                this.navigateToPage(page);
+                if (page) {
+                    this.navigateToPage(page);
+                }
             });
         });
 
-        // Mobile menu toggle
+        // Mobile menu toggle - updated to use state manager
         const mobileToggle = document.getElementById('mobile-toggle');
-        const navMenu = document.getElementById('nav-menu');
         
-        if (mobileToggle && navMenu) {
+        if (mobileToggle) {
             mobileToggle.addEventListener('click', () => {
-                navMenu.classList.toggle('mobile-open');
+                const currentState = stateManager.getState('mobileMenuOpen');
+                stateManager.setState({ mobileMenuOpen: !currentState });
             });
         }
 
@@ -152,48 +231,114 @@ class RiverboatApp {
         }
     }
 
+    // Update the loadPageModule method to work with state management
     async loadPageModule(page) {
         // Check if module is already loaded
         if (this.loadedModules.has(page)) {
             this.currentModule = this.loadedModules.get(page);
+            
+            // Set the current view module for the view manager
+            viewManager.setCurrentViewModule(this.currentModule);
+            
+            // Apply current state to the module
+            this.applyCurrentStateToModule();
             return;
         }
 
         let ModuleClass;
         
-        // Dynamic import based on page
-        switch(page) {
-            case 'maps':
-                const mapsModule = await import('./modules/maps.js');
-                ModuleClass = mapsModule.MapsModule;
-                break;
-            case 'activity':
-                const activityModule = await import('./modules/activity.js');
-                ModuleClass = activityModule.ActivityModule;
-                break;
-            case 'history':
-                const historyModule = await import('./modules/history.js');
-                ModuleClass = historyModule.HistoryModule;
-                break;
-            case 'waypoints':
-                const waypointsModule = await import('./modules/waypoints.js');
-                ModuleClass = waypointsModule.WaypointsModule;
-                break;
-            case 'other':
-                const otherModule = await import('./modules/other.js');
-                ModuleClass = otherModule.OtherModule;
-                break;
-            default:
-                throw new Error(`Unknown page: ${page}`);
-        }
+    // Dynamic import based on page - fix the paths
+    switch(page) {
+        case 'maps':
+            const mapsModule = await import('./modules/maps.js'); // Fixed path
+            ModuleClass = mapsModule.MapsModule;
+            break;
+        case 'activity':
+            // For now, create a placeholder until activity module exists
+            this.showPlaceholderPage('activity');
+            return;
+        case 'history':
+            this.showPlaceholderPage('history');
+            return;
+        case 'waypoints':
+            this.showPlaceholderPage('waypoints');
+            return;
+        case 'other':
+            this.showPlaceholderPage('other');
+            return;
+        default:
+            throw new Error(`Unknown page: ${page}`);
+    }
 
         // Create and initialize module
         const moduleInstance = new ModuleClass(this);
         await moduleInstance.initialize();
         
+        // Set the current view module for the view manager
+        viewManager.setCurrentViewModule(moduleInstance);
+        
         // Cache the module
         this.loadedModules.set(page, moduleInstance);
         this.currentModule = moduleInstance;
+        
+        // Apply current state to the newly loaded module
+        this.applyCurrentStateToModule();
+    }
+
+    //New method to apply current state to the module
+        applyCurrentStateToModule() {
+        if (!this.currentModule) return;
+        
+        // Apply current view mode
+        const viewMode = stateManager.getState('viewMode');
+        if (viewMode && this.currentModule.setViewMode) {
+            this.currentModule.setViewMode(viewMode);
+        }
+        
+        // Apply current map mode
+        const mapMode = stateManager.getState('mapMode');
+        if (mapMode && this.currentModule.setMapType) {
+            this.currentModule.setMapType(mapMode);
+        }
+    }
+
+    // Update settings button methods to use state manager
+    setupSettingsButtons() {
+        // Map type buttons
+        const roadmapBtn = document.getElementById('roadmap-btn');
+        const satelliteBtn = document.getElementById('satellite-btn');
+        
+        if (roadmapBtn && satelliteBtn) {
+            roadmapBtn.addEventListener('click', () => {
+                stateManager.setState({ mapMode: 'roadmap' });
+            });
+            
+            satelliteBtn.addEventListener('click', () => {
+                stateManager.setState({ mapMode: 'satellite' });
+            });
+        }
+        
+        // View mode buttons
+        const tileViewBtn = document.getElementById('tile-view-btn');
+        const listViewBtn = document.getElementById('list-view-btn');
+        
+        if (tileViewBtn && listViewBtn) {
+            tileViewBtn.addEventListener('click', () => {
+                stateManager.setState({ viewMode: 'tiles' });
+            });
+            
+            listViewBtn.addEventListener('click', () => {
+                stateManager.setState({ viewMode: 'list' });
+            });
+        }
+        
+        // Announcements toggle
+        const announcementsBtn = document.getElementById('toggle-announcements');
+        if (announcementsBtn) {
+            announcementsBtn.addEventListener('click', () => {
+                this.toggleAnnouncements();
+            });
+        }
     }
 
     showLoadingIndicator(page) {
@@ -208,6 +353,19 @@ class RiverboatApp {
             targetPage.appendChild(loadingDiv);
         }
     }
+
+    showPlaceholderPage(pageName) {
+      const targetPage = document.getElementById(`${pageName}-page`);
+      if (targetPage) {
+         targetPage.innerHTML = `
+               <div class="placeholder-page">
+                  <h2>${pageName.charAt(0).toUpperCase() + pageName.slice(1)} Page</h2>
+                  <p>This page is under development.</p>
+               </div>
+         `;
+         targetPage.style.display = 'block';
+      }
+   }
 
     hideLoadingIndicator() {
         document.querySelectorAll('.page-loading').forEach(el => el.remove());
@@ -397,60 +555,14 @@ class RiverboatApp {
         this.setupSettingsButtons();
     }
     
-    setupSettingsButtons() {
-        // Map type buttons
-        const roadmapBtn = document.getElementById('roadmap-btn');
-        const satelliteBtn = document.getElementById('satellite-btn');
-        
-        if (roadmapBtn && satelliteBtn) {
-            roadmapBtn.addEventListener('click', () => {
-                this.setMapType('roadmap');
-                this.updateMapTypeButtons('roadmap');
-            });
-            
-            satelliteBtn.addEventListener('click', () => {
-                this.setMapType('satellite');
-                this.updateMapTypeButtons('satellite');
-            });
-        }
-        
-        // View mode buttons
-        const tileViewBtn = document.getElementById('tile-view-btn');
-        const listViewBtn = document.getElementById('list-view-btn');
-        
-        if (tileViewBtn && listViewBtn) {
-            tileViewBtn.addEventListener('click', () => {
-                this.setViewMode('tile');
-                this.updateViewModeButtons('tile');
-            });
-            
-            listViewBtn.addEventListener('click', () => {
-                this.setViewMode('list');
-                this.updateViewModeButtons('list');
-            });
-        }
-        
-        // Announcements toggle
-        const announcementsBtn = document.getElementById('toggle-announcements');
-        if (announcementsBtn) {
-            announcementsBtn.addEventListener('click', () => {
-                this.toggleAnnouncements();
-            });
-        }
-    }
+  
     
     setMapType(type) {
-        // Delegate to current module if it handles map types
-        if (this.currentModule && this.currentModule.setMapType) {
-            this.currentModule.setMapType(type);
-        }
+        stateManager.setState({ mapMode: type });
     }
     
     setViewMode(mode) {
-        // Delegate to current module if it handles view modes
-        if (this.currentModule && this.currentModule.setViewMode) {
-            this.currentModule.setViewMode(mode);
-        }
+        stateManager.setState({ viewMode: mode });
     }
     
     toggleAnnouncements() {
@@ -460,23 +572,25 @@ class RiverboatApp {
         }
     }
     
-    updateMapTypeButtons(activeType) {
+    updateMapTypeButtons(activeType = null) {
+        const currentType = activeType || stateManager.getState('mapMode');
         const roadmapBtn = document.getElementById('roadmap-btn');
         const satelliteBtn = document.getElementById('satellite-btn');
         
         if (roadmapBtn && satelliteBtn) {
-            roadmapBtn.classList.toggle('active', activeType === 'roadmap');
-            satelliteBtn.classList.toggle('active', activeType === 'satellite');
+            roadmapBtn.classList.toggle('active', currentType === 'roadmap');
+            satelliteBtn.classList.toggle('active', currentType === 'satellite');
         }
     }
     
-    updateViewModeButtons(activeMode) {
+    updateViewModeButtons(activeMode = null) {
+        const currentMode = activeMode || stateManager.getState('viewMode');
         const tileViewBtn = document.getElementById('tile-view-btn');
         const listViewBtn = document.getElementById('list-view-btn');
         
         if (tileViewBtn && listViewBtn) {
-            tileViewBtn.classList.toggle('active', activeMode === 'tile');
-            listViewBtn.classList.toggle('active', activeMode === 'list');
+            tileViewBtn.classList.toggle('active', currentMode === 'tiles');
+            listViewBtn.classList.toggle('active', currentMode === 'list');
         }
     }
 
@@ -489,7 +603,7 @@ class RiverboatApp {
 }
 
 // Initialize the app when the DOM is loaded
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     window.app = new RiverboatApp();
 });
 

@@ -57,6 +57,9 @@ header {
     -webkit-text-fill-color: transparent;
 }
 
+
+
+
 #logo-img {
   position: absolute;
   left: 0px;
@@ -74,6 +77,54 @@ a.nounder {
   color: inherit;             /* inherits color from parent element */
   cursor: pointer;            /* keeps the hand pointer on hover */
 }
+
+/* Fix FontAwesome font override */
+/* Replace your FontAwesome CSS with this updated version */
+[class^="fa-"], [class*=" fa-"] {
+    font-family: "Font Awesome 6 Free" !important;
+    font-weight: 900 !important;
+    font-style: normal !important;
+    display: inline-block !important;
+    text-rendering: auto !important;
+    -webkit-font-smoothing: antialiased !important;
+    -moz-osx-font-smoothing: grayscale !important;
+}
+
+.fa-solid {
+    font-family: "Font Awesome 6 Free" !important;
+    font-weight: 900 !important;
+}
+
+.fa-regular {
+    font-family: "Font Awesome 6 Free" !important;
+    font-weight: 400 !important;
+}
+
+.fa-brands {
+    font-family: "Font Awesome 6 Brands" !important;
+    font-weight: 400 !important;
+}
+
+/* Updated FontAwesome 6 content codes */
+.fa-gear:before {
+    content: "\f013" !important;
+}
+
+.fa-bars:before {
+    content: "\f0c9" !important;
+}
+
+.fa-times:before, .fa-xmark:before {
+    content: "\f00d" !important;
+}
+
+/* Ensure pseudo-elements work properly */
+.fa-solid:before, .fa-regular:before, .fa-brands:before {
+    display: inline-block !important;
+    text-rendering: auto !important;
+    -webkit-font-smoothing: antialiased !important;
+}
+
 
 /* Site Info */
 .site-info {

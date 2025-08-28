@@ -529,7 +529,7 @@ em {
     
     /* Scale down tile content */
     .list-wrap .tile-title {
-        font-size: 0.7rem;
+        font-size: 1rem;
     }
     
     .list-wrap {
@@ -553,7 +553,7 @@ em {
     
     .listMode h5,
     .list-view-unit h5 {
-        font-size: 0.6rem;
+        font-size: 0.8rem;
         padding: 0.2rem;
     }
     
@@ -590,232 +590,106 @@ em {
     }
 }
 
-/* Mobile responsiveness */
-@media screen and (max-width: 768px) {
-    /* MOBILE LAYOUT STRUCTURE */
-    
-    /* Mobile header - only logo visible */
-    .nav-container {
-        justify-content: center !important;
+
+/* Map button styling with active state */
+.map-btn {
+    background: #2c3e50;
+    color: #f39c12;
+    border: 1px solid #f39c12;
+    padding: 0.2rem 0.5rem;
+    border-radius: 3px;
+    font-size: 0.7rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-right: 0.5rem;
+}
+
+.map-btn.active {
+    background: #f39c12;
+    color: #2c3e50;
+}
+
+.map-btn.hidden {
+    display: none;
+}
+
+/* Map button visibility rules */
+/* Desktop views - show map buttons in both tile and list views */
+@media screen and (min-width: 769px) {
+    .map-btn {
+        display: inline-block !important;
     }
-    
-    /* Hide page header and backgrounds on mobile */
-    .page-header {
-        display: none !important;
-    }
-    
-    .content-area {
-        background: none !important;
-    }
-    
-    .maps-layout {
-        background: none !important;
-    }
-    
-    /* Mobile Maps page layout - compensate for mobile browser address bar */
-    .maps-layout {
-        flex-direction: column !important;
-        height: calc(100vh - 70px) !important; /* Account for mobile header and browser address bar */
-        min-height: calc(100vh - 70px) !important;
-        padding-top: 0 !important;
-        position: relative !important;
-    }
-    
-    .map-container {
-        width: 100% !important;
-        height: 40vh !important;
-        min-height: 40vh !important;
-        order: 1;
-        flex: none !important;
-    }
-    
-    .vessel-sidebar {
-        width: 100% !important;
-        height: calc(60vh - 70px) !important; /* Reduced to compensate for mobile controls */
-        min-height: calc(60vh - 70px) !important;
-        order: 2;
-        flex: none !important;
-        overflow-y: auto;
-        padding-top: 0 !important;
-        display: flex !important;
-        flex-direction: column !important;
-        position: relative !important;
-    }
-    
-    /* Hide sidebar header with vessel count on mobile */
-    .sidebar-header {
-        display: none !important;
-    }
-    
-    /* Mobile vessel display - single carousel tile */
-    .vessel-tiles {
-        display: block;
-    }
-    
-    .vessel-grid {
-        display: flex !important;
-        flex-direction: row !important;
-        overflow-x: hidden !important;
-        scroll-behavior: smooth;
-        gap: 0 !important;
-        align-items: stretch !important;
-    }
-    
-    /* Mobile vessel cards - full width carousel tiles */
-    .vessel-card {
-        position: relative !important;
-        flex: 0 0 80% !important; /* Reduced from 100% */
-        width: 80% !important;
-        max-width: 80% !important;
-        min-width: 80% !important;
-        margin: 0 auto !important; /* Center the tile */
-        display: none; /* Hide all by default */
-    }
-    
-    /* Show only the active carousel tile */
-    .vessel-card.mobile-active {
+
+   /* Ensure proper desktop list view display */
+    .vessel-list-view[style*="display: block"] {
         display: block !important;
+        width: 100% !important;
+        height: auto !important;
+        max-height: calc(100vh - 200px) !important;
+        overflow-y: auto !important;
+        padding: 1rem !important;
+        background: white;
     }
     
-    /* Carousel navigation buttons positioned within vessel area */
-    .mobile-carousel-controls {
-        position: absolute;
-        top: 50%;
-        transform: translateY(-50%);
-        z-index: 10;
-    }
-    
-    .mobile-carousel-prev {
-        left: 10px; /* 10px from left edge of vessel area */
-    }
-    
-    .mobile-carousel-next {
-        right: 10px; /* 10px from right edge of vessel area */
-    }
-    
-    /* Ensure vessel display has relative positioning for absolute children */
-    .vessel-display {
-        padding: 1rem 0 90px 0 !important; /* Add bottom padding for mobile controls */
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: center !important;
-        position: relative !important;
-        min-height: calc(60vh - 160px) !important; /* Account for mobile controls height */
-    }
-    
-    .carousel-btn {
-        background: rgba(52, 73, 94, 0.9) !important;
-        border: 2px solid white !important;
-        color: white !important;
-        padding: 0.8rem 1rem !important;
-        border-radius: 50% !important;
-        cursor: pointer !important;
-        font-size: 1.5rem !important;
-        width: 50px !important;
-        height: 50px !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
-    }
-    
-    .carousel-btn:hover {
-        background: rgba(74, 103, 65, 0.9) !important;
-    }
-    
-    .carousel-btn:disabled {
-        opacity: 0.3 !important;
-        cursor: not-allowed !important;
-    }
-    
-    /* Hide carousel indicator on mobile */
-    .mobile-carousel-indicator {
+    /* Hide tiles when list is active */
+    .vessel-list-view[style*="display: block"] + #vessel-tiles,
+    #vessel-tiles[style*="display: none"] {
         display: none !important;
     }
     
-    /* Mobile control buttons - fixed at bottom with padding and always visible */
-    .mobile-controls {
-        position: fixed !important;
-        bottom: 0 !important;
-        left: 0 !important;
-        right: 0 !important;
-        z-index: 100 !important;
+    /* Show tiles with flex when list is not active */
+    #vessel-tiles[style*="display: flex"],
+    #vessel-tiles:not([style*="display: none"]):not([style*="display: block"]) {
         display: flex !important;
-        justify-content: space-around !important;
-        align-items: center !important;
+        flex-wrap: wrap !important;
+        gap: 1rem !important;
         padding: 1rem !important;
-        background: #ecf0f1 !important;
-        border-top: 1px solid #bdc3c7 !important;
-        box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1) !important;
-        gap: 0.5rem !important;
-        min-height: 70px !important;
-    }
-    
-    .mobile-control-btn {
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: center !important;
-        justify-content: center !important;
-        padding: 0.5rem !important;
-        background: #3498db !important;
-        border: none !important;
-        border-radius: 8px !important;
-        color: white !important;
-        font-size: 0.75rem !important;
-        font-weight: 600 !important;
-        cursor: pointer !important;
-        min-width: 60px !important;
-        min-height: 50px !important;
-        transition: all 0.2s ease !important;
-    }
-    
-    .mobile-control-btn:active,
-    .mobile-control-btn.active {
-        background: #2ecc71 !important;
-    }
-    
-    .mobile-control-btn .led {
-        width: 8px !important;
-        height: 8px !important;
-        border-radius: 50% !important;
-        background: #e74c3c !important;
-        margin-bottom: 0.25rem !important;
-    }
-    
-    .mobile-control-btn.active .led {
-        background: #27ae60 !important;
-        box-shadow: 0 0 6px #27ae60 !important;
-    }
-    
-    .mobile-delay-control {
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: center !important;
-        justify-content: center !important;
-        background: #95a5a6 !important;
-        padding: 0.5rem !important;
-        border-radius: 8px !important;
-        color: white !important;
-        font-size: 0.7rem !important;
-        min-width: 80px !important;
-    }
-    
-    .mobile-delay-control label {
-        margin-bottom: 0.25rem !important;
-        font-weight: 600 !important;
-    }
-    
-    .mobile-delay-control input[type="range"] {
-        width: 60px !important;
-        margin: 0.25rem 0 !important;
-    }
-    
-    .mobile-delay-control span {
-        font-size: 0.65rem !important;
-        font-weight: bold !important;
     }
 }
-/* Touch-friendly improvements */
-.vessel-grid {
-    touch-action: manipulation; /* Allows pinch-zoom while preventing double-tap zoom */
+
+/* Tablet views - show map buttons in both tile and list views */
+@media screen and (max-width: 1280px) and (min-width: 769px) {
+    .map-btn {
+        display: inline-block !important;
+        font-size: 0.6rem;
+        padding: 0.1rem 0.4rem;
+    }
 }
+
+
+/* Fix vessel tiles container flexbox */
+#vessel-tiles {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 1rem !important;
+    padding: 1rem !important;
+    overflow-y: auto !important;
+    max-height: calc(100vh - 200px) !important;
+}
+
+/* Ensure vessel cards have proper flex basis for wrapping */
+.vessel-card {
+    flex: 0 0 auto !important;
+    min-width: 250px !important;
+    max-width: 300px !important;
+    margin-bottom: 1rem !important;
+}
+
+/* Desktop vessel card sizing */
+@media screen and (min-width: 1281px) {
+    .vessel-card {
+        flex: 0 0 calc(33.333% - 1rem) !important;
+        min-width: 280px !important;
+        max-width: 320px !important;
+    }
+}
+
+/* Tablet vessel card sizing */
+@media screen and (max-width: 1280px) and (min-width: 769px) {
+    .vessel-card {
+        flex: 0 0 calc(50% - 0.5rem) !important;
+        min-width: 240px !important;
+        max-width: 280px !important;
+    }
+}
+

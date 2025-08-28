@@ -11,6 +11,9 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   MapsModule: () => (/* binding */ MapsModule)
 /* harmony export */ });
+/* harmony import */ var _shared_StateManager_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../../shared/StateManager.js */ "./src/shared/StateManager.js");
+
+
 // src/app/modules/maps.js
 class MapsModule {
     constructor(app) {
@@ -43,30 +46,54 @@ class MapsModule {
         this.carouselAutoEnabled = true;
         this.carouselDelay = 7; // seconds
         this.carouselInterval = null;
+        
+        // Track active map button and original map state
+        this.activeMapButton = null;
+        this.originalMapCenter = null;
+        this.originalMapZoom = null;
     }
 
     async initialize() {
-        console.log('Initializing Maps module');
-        
-        // Load site configuration first
-        await this.loadSiteConfig();
-        
-        // Load map markers configuration (needed for List View even without Google Maps)
-        await this.loadMapMarkersConfig();
-        
-        // Add delay before trying to initialize Google Maps
-        console.log('Waiting for Google Maps API...');
-        await new Promise(resolve => setTimeout(resolve, 2000));
-        
-        // Now try to initialize Google Maps
-        await this.initializeGoogleMap();
-        
-        this.setupAnnouncementsToggle();
-        this.setupResponsiveUpdates();
-        this.startLiveScan();
-        
-        // Setup mobile-specific layout and behavior
-        this.setupMobileLayout();
+      console.log('🗺️ MapsModule: Starting initialization...');
+      
+      try {
+         console.log('🗺️ MapsModule: Loading site config...');
+         await this.loadSiteConfig();
+         console.log('✅ MapsModule: Site config loaded');
+
+         console.log('🗺️ MapsModule: Loading map markers...');
+         await this.loadMapMarkersConfig();
+         console.log('✅ MapsModule: Map markers loaded');
+
+         console.log('🗺️ MapsModule: Waiting for Google Maps...');
+         await new Promise(resolve => setTimeout(resolve, 2000));
+         console.log('✅ MapsModule: Wait complete');
+
+         console.log('🗺️ MapsModule: Initializing Google Map...');
+         await this.initializeGoogleMap();
+         console.log('✅ MapsModule: Google Map initialized');
+
+         console.log('🗺️ MapsModule: Setting up announcements...');
+         this.setupAnnouncementsToggle();
+         console.log('✅ MapsModule: Announcements setup');
+
+         console.log('🗺️ MapsModule: Setting up responsive updates...');
+         this.setupResponsiveUpdates();
+         console.log('✅ MapsModule: Responsive updates setup');
+
+         console.log('🗺️ MapsModule: Starting live scan...');
+         this.startLiveScan();
+         console.log('✅ MapsModule: Live scan started');
+
+         console.log('🗺️ MapsModule: Setting up mobile layout...');
+         this.setupMobileLayout();
+         console.log('✅ MapsModule: Mobile layout setup');
+
+         console.log('🎉 MapsModule initialization COMPLETE!');
+      } catch (error) {
+         console.error('💥 MapsModule initialization FAILED:', error);
+         throw error;
+      }
     }
 
     async loadSiteConfig() {
@@ -462,31 +489,37 @@ class MapsModule {
         // TEMPORARY 180000 TO ALLOW CSS REVIEW WITHOUT UPDATE INTERRUPTION
         this.liveScanInterval = setInterval(() => {
             this.fetchLiveVessels();
-        }, 20000);
+        }, 300000);
     }
 
-    async fetchLiveVessels() {
-        try {
-            // Use fetch URL from global config
-            const fetchUrl = this.globalConfig.fetchLiveScanUrl;
-            const response = await fetch(fetchUrl);
-            const data = await response.json();
-            
-            this.liveScans = await this.processLiveScanData(data);
-            this.updateVesselList();
-            this.updateVesselCount();
-            
-            // Update list view if currently active
-            const listViewBtn = document.getElementById('list-view-btn');
-            if (listViewBtn && listViewBtn.classList.contains('active')) {
-                this.updateVesselListView();
-            }
-            
-        } catch (error) {
-            console.error('Error fetching live vessels:', error);
-            this.showNoVesselsMessage();
-        }
-    }
+   async fetchLiveVessels() {
+      try {
+         // Use fetch URL from global config
+         const fetchUrl = this.globalConfig.fetchLiveScanUrl;
+         const response = await fetch(fetchUrl);
+         const data = await response.json();
+         
+         console.log('Raw API data length:', data.length);
+         
+         this.liveScans = await this.processLiveScanData(data);
+         
+         console.log('Processed liveScans length:', this.liveScans.length);
+         console.log('Live scans:', this.liveScans.map(v => v.name));
+         
+         this.updateVesselList();
+         this.updateVesselCount();
+         
+         // Update list view if currently active
+         const listViewBtn = document.getElementById('list-view-btn');
+         if (listViewBtn && listViewBtn.classList.contains('active')) {
+               this.updateVesselListView();
+         }
+         
+      } catch (error) {
+         console.error('Error fetching live vessels:', error);
+         this.showNoVesselsMessage();
+      }
+   }
 
     async processLiveScanData(rawData) {
         if (!rawData || !Array.isArray(rawData)) {
@@ -698,46 +731,35 @@ class MapsModule {
         
         if (roadmapBtn && satelliteBtn) {
             roadmapBtn.addEventListener('click', () => {
-                if (this.map1) {
-                    this.map1.setMapTypeId('roadmap');
-                    roadmapBtn.classList.add('active');
-                    satelliteBtn.classList.remove('active');
-                }
+                _shared_StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].setState({ mapMode: 'roadmap' }); // Use state manager ✅
             });
             
             satelliteBtn.addEventListener('click', () => {
-                if (this.map1) {
-                    this.map1.setMapTypeId('satellite');
-                    satelliteBtn.classList.add('active');
-                    roadmapBtn.classList.remove('active');
-                }
+                _shared_StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].setState({ mapMode: 'satellite' }); // Use state manager ✅
             });
+            
+            console.log('Map controls setup with state manager');
         }
     }
 
-    setupViewControls() {
-        const tileViewBtn = document.getElementById('tile-view-btn');
-        const listViewBtn = document.getElementById('list-view-btn');
-        const vesselTiles = document.getElementById('vessel-tiles');
-        const vesselListView = document.getElementById('vessel-list-view');
-        
-        if (tileViewBtn && listViewBtn && vesselTiles && vesselListView) {
-            tileViewBtn.addEventListener('click', () => {
-                vesselTiles.style.display = 'block';
-                vesselListView.style.display = 'none';
-                tileViewBtn.classList.add('active');
-                listViewBtn.classList.remove('active');
-            });
-            
-            listViewBtn.addEventListener('click', () => {
-                vesselTiles.style.display = 'none';
-                vesselListView.style.display = 'block';
-                listViewBtn.classList.add('active');
-                tileViewBtn.classList.remove('active');
-                this.updateVesselListView();
-            });
-        }
-    }
+   setupViewControls() {
+      const tileViewBtn = document.getElementById('tile-view-btn');
+      const listViewBtn = document.getElementById('list-view-btn');
+      
+      if (tileViewBtn && listViewBtn) {
+         tileViewBtn.addEventListener('click', () => {
+               // Use state manager instead of direct DOM manipulation
+               _shared_StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].setState({ viewMode: 'tiles' });
+         });
+         
+         listViewBtn.addEventListener('click', () => {
+               // Use state manager instead of direct DOM manipulation
+               _shared_StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].setState({ viewMode: 'list' });
+         });
+         
+         console.log('View controls setup with state manager');
+      }
+   }
 
     // Organize vessels by mile for list view
     organizeVesselsForListView() {
@@ -766,12 +788,6 @@ class MapsModule {
         });
     }
     
-    // Calculate distance between two coordinates (simple Euclidean)
-    calculateDistance(lat1, lng1, lat2, lng2) {
-        const dlat = lat1 - lat2;
-        const dlng = lng1 - lng2;
-        return Math.sqrt(dlat * dlat + dlng * dlng);
-    }
     
     // Create waypoint band HTML
     createWaypointBand(waypoint) {
@@ -816,6 +832,7 @@ class MapsModule {
         }
     }
     
+
     // Create list view unit (vessel rectangle)
     createListViewUnit(vessel) {
         const unitId = `unit-${vessel.id}`;
@@ -839,7 +856,7 @@ class MapsModule {
                 <!-- Dark blue list-wrap with detail button -->
                 <div class="list-wrap">
                     <h4 class="map-label${vessel.vesselWatchOn ? ' type-watched' : ''}">${vessel.mapLabel}</h4>
-                    <button class="detail-btn" data-vessel-id="${vessel.id}">Detail</button>
+                    <button class="detail-btn" data-vessel-id="${vessel.id}">˅</button>
                     <div class="tile-title">${vessel.name}</div>
                     <div class="dir-container">
                         <img src="${vessel.dirImg}" class="dir-img" alt="Direction">
@@ -862,711 +879,844 @@ class MapsModule {
                 </div>
                 
                 <!-- Gold location description -->
-                <h5>${vessel.liveLocation}</h5>
+                <h5><button class="map-btn hidden" data-map-id="${vessel.id}">Map</button> ${vessel.liveLocation}</h5>
             </div>
         `;
     }
     
-    // Setup event listeners for list view
-    setupListViewEvents() {
-        // Detail button toggle functionality
-        document.querySelectorAll('.detail-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.preventDefault();
-                const vesselId = e.target.dataset.vesselId;
-                this.toggleUnitDetail(vesselId);
-            });
-        });
-        
-        // Restore previously open detail states
-        this.restoreDetailStates();
-    }
-    
-    // Restore detail view states after HTML regeneration
-    restoreDetailStates() {
-        this.openDetailUnits.forEach(vesselId => {
-            const unit = document.getElementById(`unit-${vesselId}`);
-            if (unit) {
-                const dataTable = unit.querySelector('.data-cont');
-                const detailBtn = unit.querySelector('.detail-btn');
-                
-                if (dataTable && detailBtn) {
-                    dataTable.style.display = 'block';
-                    detailBtn.textContent = 'Hide';
-                    detailBtn.classList.add('active');
-                }
-            }
-        });
-    }
-    
-    // Toggle detail view for a specific unit
-    toggleUnitDetail(vesselId) {
-        const unit = document.getElementById(`unit-${vesselId}`);
-        if (!unit) return;
-        
-        const dataTable = unit.querySelector('.data-cont');
-        const detailBtn = unit.querySelector('.detail-btn');
-        
-        if (dataTable.style.display === 'none' || !dataTable.style.display) {
-            // Show details
-            dataTable.style.display = 'block';
-            detailBtn.textContent = 'Hide';
-            detailBtn.classList.add('active');
-            this.openDetailUnits.add(vesselId);
-        } else {
-            // Hide details
-            dataTable.style.display = 'none';
-            detailBtn.textContent = 'Detail';
-            detailBtn.classList.remove('active');
-            this.openDetailUnits.delete(vesselId);
+
+    // Enhanced map button handler with toggle functionality
+    handleMapButtonClick(vesselId, buttonElement) {
+        // Store original map state if not already stored
+        if (!this.originalMapCenter && this.map1) {
+            this.originalMapCenter = this.map1.getCenter();
+            this.originalMapZoom = this.map1.getZoom();
         }
-    }
-
-    updateVesselListView() {
-        const listView = document.getElementById('vessel-list-view');
-        if (!listView) return;
-
-        // Ensure map markers config is loaded
-        if (!this.mapMarkersConfig || !this.mapMarkersConfig.waypointLines) {
-            listView.innerHTML = '<p>Loading waypoint data...</p>';
+        
+        // If clicking the same button that's already active, toggle off
+        if (this.activeMapButton === buttonElement) {
+            this.deactivateMapButton();
+            this.restoreOriginalMapView();
             return;
         }
-
-        // Organize vessels by mile markers and waypoint lines
-        this.organizeVesselsForListView();
         
-        // Build the list view HTML
-        let html = '';
-        
-        // Sort waypoint lines by mile (descending - higher miles upriver/north appear first)
-        const sortedWaypoints = [...this.mapMarkersConfig.waypointLines].sort((a, b) => b.mile - a.mile);
-        
-        // Add vessels before the first waypoint (highest mile)
-        if (sortedWaypoints.length > 0) {
-            const firstWaypoint = sortedWaypoints[0];
-            const vesselsBeforeFirst = this.getVesselsBeyondWaypoint(firstWaypoint, 'before');
-            vesselsBeforeFirst.forEach(vessel => {
-                html += this.createListViewUnit(vessel);
-            });
+        // If there's another active button, deactivate it
+        if (this.activeMapButton) {
+            this.deactivateMapButton();
         }
         
-        for (let i = 0; i < sortedWaypoints.length; i++) {
-            const waypoint = sortedWaypoints[i];
-            const nextWaypoint = sortedWaypoints[i + 1];
-            
-            // Add waypoint line band
-            html += this.createWaypointBand(waypoint);
-            
-            // Add vessels between this waypoint and the next
-            const vesselsInSection = this.getVesselsBetweenWaypoints(waypoint, nextWaypoint);
-            vesselsInSection.forEach(vessel => {
-                html += this.createListViewUnit(vessel);
-            });
-        }
-        
-        // Add vessels beyond the last waypoint
-        if (sortedWaypoints.length > 0) {
-            const lastWaypoint = sortedWaypoints[sortedWaypoints.length - 1];
-            const vesselsAfterLast = this.getVesselsBeyondWaypoint(lastWaypoint, 'after');
-            vesselsAfterLast.forEach(vessel => {
-                html += this.createListViewUnit(vessel);
-            });
-        }
-        
-        // If no waypoints, just show all vessels
-        if (sortedWaypoints.length === 0) {
-            this.listViewScans.forEach(vessel => {
-                html += this.createListViewUnit(vessel);
-            });
-        }
-        
-        listView.innerHTML = html || '<p>No vessels in range</p>';
-        this.setupListViewEvents();
+        // Activate the new button and center on vessel
+        this.activateMapButton(buttonElement);
+        this.centerMapOnVessel(vesselId);
     }
 
-    updateVesselList() {
-        const vesselList = document.getElementById('vessel-list');
-        const noVessels = document.getElementById('no-vessels');
-        
-        if (!vesselList) return;
+    // Activate map button visual state
+    activateMapButton(buttonElement) {
+        this.activeMapButton = buttonElement;
+        buttonElement.style.background = '#f39c12';
+        buttonElement.style.color = '#2c3e50';
+        buttonElement.classList.add('active');
+    }
 
-        if (this.liveScans.length === 0) {
-            vesselList.style.display = 'none';
-            if (noVessels) noVessels.style.display = 'block';
-            this.updateVesselCount(); // Update count
+    // Deactivate map button visual state
+    deactivateMapButton() {
+        if (this.activeMapButton) {
+            this.activeMapButton.style.background = '#2c3e50';
+            this.activeMapButton.style.color = '#f39c12';
+            this.activeMapButton.classList.remove('active');
+            this.activeMapButton = null;
+        }
+    }
+
+    // Restore original map view
+    restoreOriginalMapView() {
+        if (this.map1 && this.originalMapCenter && this.originalMapZoom) {
+            this.map1.setCenter(this.originalMapCenter);
+            this.map1.setZoom(this.originalMapZoom);
+        }
+    }
+
+    // Update the centerMapOnVessel method to remove info window
+    centerMapOnVessel(vesselId) {
+        if (!this.map1 || !this.googleMapsLoaded) {
+            console.warn('Map not available for centering');
             return;
         }
-
-        vesselList.style.display = 'block';
-        if (noVessels) noVessels.style.display = 'none';
-
-        vesselList.innerHTML = this.liveScans.map(vessel => this.createVesselCard(vessel)).join('');
-        this.setupVesselCardEvents();
-        this.updateVesselCount(); // Update count
         
-        // Update mobile carousel display if in mobile view
+        // Find vessel by ID
+        const vessel = this.liveScans.find(v => v.id == vesselId);
+        if (!vessel) {
+            console.warn(`Vessel not found: ${vesselId}`);
+            return;
+        }
+        
+        // Center map on vessel location
+        const position = new google.maps.LatLng(vessel.lat, vessel.lng);
+        this.map1.setCenter(position);
+        
+        // Set appropriate zoom level based on view type
         if (this.detectMobileLayout()) {
-            this.updateMobileCarouselDisplay();
+            this.map1.setZoom(14); // Close zoom for mobile
+        } else {
+            this.map1.setZoom(16); // Closer zoom for desktop
         }
+        
+        console.log(`Centered map on vessel: ${vessel.name} at ${vessel.lat}, ${vessel.lng}`);
     }
 
-    updateVesselCount() {
-        const vesselCountTitle = document.getElementById('vessel-count-title');
-        const mobileLiveCount = document.getElementById('mobile-live-count');
+    setupSettingsDialog() {
+        const settingsBtn = document.getElementById('settings-btn');
+        const settingsDialog = document.getElementById('settings-dialog');
+        const settingsOverlay = document.getElementById('settings-overlay');
+        const closeBtn = document.querySelector('.settings-close');
         
-        if (vesselCountTitle) {
-            const count = this.liveScans.length;
-            vesselCountTitle.textContent = `${count} LIVE`;
-        }
+        if (!settingsBtn || !settingsDialog || !settingsOverlay) return;
         
-        // Update mobile live count in nav bar
-        if (mobileLiveCount) {
-            const count = this.liveScans.length;
-            mobileLiveCount.textContent = `${count} LIVE`;
-        }
-    }
-
-    // Update your vessel card generation to match your original structure:
-    createVesselCard(vessel) {
-        // Use responsive labels based on viewport width
-        const isMobile = window.innerWidth <= 768;
-        const isTablet = window.innerWidth <= 1024 && window.innerWidth > 768;
+        // Open settings dialog
+        settingsBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            settingsDialog.style.display = 'block';
+            settingsOverlay.style.display = 'block';
+            document.body.style.overflow = 'hidden';
+        });
         
-        // Define responsive labels
-        const labels = {
-            type: isMobile ? "TYPE:" : "TYPE:",
-            mmsi: isMobile ? "MMSI:" : "MMSI #:",
-            course: isMobile ? "COURSE:" : "COURSE:",
-            speed: isMobile ? "SPEED:" : "SPEED:",
-            direction: isMobile ? "DIR:" : "DIRECTION:",
-            coordinates: isMobile ? "COORDS:" : "COORDINATES:"
+        // Close settings dialog
+        const closeDialog = () => {
+            settingsDialog.style.display = 'none';
+            settingsOverlay.style.display = 'none';
+            document.body.style.overflow = '';
         };
         
-        return `
-            <div class="vessel-card listMode">
-                <!-- Card Title (dark blue band) -->
-                <div class="list-wrap">
-                    <h4 class="map-label${vessel.vesselWatchOn ? ' type-watched' : ''}">${vessel.mapLabel}</h4>
-                    <div class="tile-title">${vessel.name}</div>
-                    <div class="dir-container">
-                        <img src="${vessel.dirImg}" class="dir-img" alt="Direction">
-                        <span class="speed">${vessel.spd}</span>
-                    </div>
-                </div>
-                <!-- Data (black band) -->
-                <div class="data-cont grid2-container">
-                  <div id="data-table">
-                     <ul id="selected-vessel">
-                     <li class="dataPoint"><span class="th">${labels.type}</span> <span class="td">${vessel.type}</span></li>
-                     <li class="dataPoint"><span class="th">${labels.mmsi}</span> <span class="td">${vessel.id}</span></li>
-                     <li class="dataPoint"><span class="th">${labels.course}</span> <span class="td">${vessel.course}°</span></li>
-                     <li class=dataPoint><span class=th>${labels.speed}</span> <span class=td>${vessel.speed} Knots</span></li>
-                     <li class="dataPoint"><span class="th">${labels.direction}</span> <span class="td dir">${vessel.dir}</span>  </li>
-                     <li class="dataPoint"><span class="th">${labels.coordinates}</span> <span class="td dir">${vessel.rndLat}, ${vessel.rndLng}</span>  
-                     </li>
-                     </ul>
-                  </div>
-                </div>
-                <!-- Position (gold band) -->
-                <h5>${vessel.liveLocation}</h5>
-            </div>
-        `;
-    }
-
-    setupVesselCardEvents() {
-        document.querySelectorAll('.history-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                const vesselId = e.target.dataset.vesselId;
-                this.showVesselHistory(vesselId);
-            });
-        });
-    }
-
-    showVesselHistory(vesselId) {
-        console.log(`Showing history for vessel: ${vesselId}`);
-        this.app.navigateToPage('history');
+        closeBtn.addEventListener('click', closeDialog);
+        settingsOverlay.addEventListener('click', closeDialog);
         
-        setTimeout(() => {
-            const searchInput = document.getElementById('vessel-search');
-            if (searchInput) {
-                searchInput.value = vesselId;
-                if (this.app.currentModule && this.app.currentModule.searchVessel) {
-                    this.app.currentModule.searchVessel(vesselId);
-                }
+        // Handle settings changes without affecting page navigation
+        this.setupSettingsControls();
+        
+        // Escape key to close
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && settingsDialog.style.display === 'block') {
+                closeDialog();
             }
-        }, 100);
-    }
-
-    showNoVesselsMessage() {
-        const vesselList = document.getElementById('vessel-list');
-        const noVessels = document.getElementById('no-vessels');
-        
-        if (vesselList && noVessels) {
-            vesselList.style.display = 'none';
-            noVessels.style.display = 'block';
-        }
-    }
-
-    onSiteChange(newSite) {
-        console.log(`Maps module: Site changed to ${newSite}`);
-        this.loadSiteConfig().then(() => {
-            this.fetchLiveVessels();
         });
     }
 
-    cleanup() {
-        console.log('Cleaning up Maps module');
-        if (this.liveScanInterval) {
-            clearInterval(this.liveScanInterval);
-            this.liveScanInterval = null;
-        }
-    }
-
-    // Mobile responsive detection and management
-    detectMobileLayout() {
-        return window.innerWidth <= 768;
-    }
-    
-    detectTabletLayout() {
-        return window.innerWidth <= 1280 && window.innerWidth > 768;
-    }
-    
-    // Setup mobile-specific layout and behavior
-    setupMobileLayout() {
-        if (!this.detectMobileLayout()) return;
+    setupSettingsControls() {
+        // Map type controls
+        const roadmapBtn = document.getElementById('settings-roadmap');
+        const satelliteBtn = document.getElementById('settings-satellite');
         
-        console.log('Setting up mobile layout');
+        // View controls
+        const tileViewBtn = document.getElementById('settings-tile');
+        const listViewBtn = document.getElementById('settings-list');
         
-        // Show mobile-specific UI elements
-        this.showMobileElements();
+        // Announcements control
+        const announcementsBtn = document.getElementById('settings-announcements');
         
-        // Setup mobile carousel navigation
-        this.setupMobileCarouselNavigation();
-        
-        // Setup mobile control buttons
-        this.setupMobileControls();
-        
-        // Initialize mobile carousel if we have vessels
-        if (this.liveScans.length > 0) {
-            this.initMobileCarousel();
-        }
-        
-        // Setup mobile navigation (hamburger menu)
-        this.setupMobileNavigation();
-    }
-    
-    showMobileElements() {
-        // Hide old carousel nav bar
-        const oldCarouselNav = document.getElementById('mobile-carousel-nav');
-        if (oldCarouselNav) {
-            oldCarouselNav.style.display = 'none';
-        }
-        
-        // Show new integrated carousel controls (but hide indicator)
-        const carouselPrev = document.getElementById('mobile-carousel-prev');
-        const carouselNext = document.getElementById('mobile-carousel-next-ctrl');
-        const carouselIndicator = document.getElementById('mobile-carousel-indicator');
-        const mobileControls = document.getElementById('mobile-controls');
-        const mobileLiveCount = document.getElementById('mobile-live-count');
-        
-        if (carouselPrev) {
-            carouselPrev.style.display = 'block';
-        }
-        
-        if (carouselNext) {
-            carouselNext.style.display = 'block';
-        }
-        
-        // Hide carousel indicator on mobile (as requested)
-        if (carouselIndicator) {
-            carouselIndicator.style.display = 'none';
-        }
-        
-        if (mobileControls) {
-            mobileControls.style.display = 'flex';
-        }
-        
-        // Show mobile live count in nav bar when on Maps page and mobile
-        if (mobileLiveCount && this.detectMobileLayout()) {
-            mobileLiveCount.style.display = 'inline-block';
-        }
-    }
-    
-    setupMobileCarouselNavigation() {
-        const prevBtn = document.getElementById('carousel-prev');
-        const nextBtn = document.getElementById('carousel-next');
-        
-        if (prevBtn) {
-            prevBtn.addEventListener('click', () => {
-                this.carouselPrevious();
+        if (roadmapBtn && satelliteBtn) {
+            roadmapBtn.addEventListener('click', () => {
+                this.handleMapTypeChange('roadmap');
+                roadmapBtn.classList.add('active');
+                satelliteBtn.classList.remove('active');
             });
-        }
-        
-        if (nextBtn) {
-            nextBtn.addEventListener('click', () => {
-                this.carouselNext();
-            });
-        }
-    }
-    
-    setupMobileControls() {
-        // Auto button
-        const autoBtn = document.getElementById('mobile-auto-btn');
-        if (autoBtn) {
-            autoBtn.addEventListener('click', () => {
-                this.toggleCarouselAuto();
-            });
-        }
-        
-        // Delay slider
-        const delaySlider = document.getElementById('mobile-delay-slider');
-        const delayDisplay = document.getElementById('mobile-delay-display');
-        if (delaySlider && delayDisplay) {
-            delaySlider.addEventListener('input', (e) => {
-                const value = parseInt(e.target.value);
-                this.setCarouselDelay(value);
-                delayDisplay.textContent = `${value}s`;
-            });
-        }
-        
-        // List button
-        const listBtn = document.getElementById('mobile-list-btn');
-        if (listBtn) {
-            listBtn.addEventListener('click', () => {
-                this.toggleMobileListView();
-            });
-        }
-        
-        // Satellite button
-        const satelliteBtn = document.getElementById('mobile-satellite-btn');
-        if (satelliteBtn) {
+            
             satelliteBtn.addEventListener('click', () => {
-                this.toggleMobileSatellite();
+                this.handleMapTypeChange('satellite');
+                satelliteBtn.classList.add('active');
+                roadmapBtn.classList.remove('active');
             });
         }
         
-        // Update initial button states
-        this.updateMobileControlButtons();
-    }
-    
-    // Initialize mobile carousel functionality
-    initMobileCarousel() {
-        if (!this.detectMobileLayout()) return;
-        
-        console.log('Initializing mobile carousel');
-        this.currentCarouselIndex = 0;
-        
-        // Show only the current vessel in mobile view
-        this.updateMobileCarouselDisplay();
-        
-        // Start auto-advance if enabled
-        if (this.carouselAutoEnabled) {
-            this.startCarouselAutoAdvance();
-        }
-    }
-    
-    // Update mobile carousel display
-    updateMobileCarouselDisplay() {
-        if (!this.detectMobileLayout() || this.liveScans.length === 0) return;
-        
-        console.log(`Mobile carousel: showing vessel ${this.currentCarouselIndex + 1} of ${this.liveScans.length}`);
-        
-        // Hide all vessel cards
-        const vesselCards = document.querySelectorAll('.vessel-card');
-        vesselCards.forEach(card => {
-            card.classList.remove('mobile-active');
-        });
-        
-        // Show only the current vessel
-        if (vesselCards[this.currentCarouselIndex]) {
-            vesselCards[this.currentCarouselIndex].classList.add('mobile-active');
-        }
-        
-        // Update carousel indicator
-        const indicator = document.getElementById('carousel-indicator');
-        if (indicator) {
-            indicator.textContent = `${this.currentCarouselIndex + 1} of ${this.liveScans.length}`;
-        }
-        
-        // Update navigation button states
-        const prevBtn = document.getElementById('carousel-prev');
-        const nextBtn = document.getElementById('carousel-next');
-        const prevContainer = document.getElementById('mobile-carousel-prev');
-        const nextContainer = document.getElementById('mobile-carousel-next-ctrl');
-        
-        if (prevBtn) {
-            prevBtn.disabled = this.liveScans.length <= 1;
-        }
-        
-        if (nextBtn) {
-            nextBtn.disabled = this.liveScans.length <= 1;
-        }
-        
-        // Show/hide carousel controls based on vessel count
-        if (prevContainer) {
-            prevContainer.style.display = this.liveScans.length > 1 ? 'block' : 'none';
-        }
-        
-        if (nextContainer) {
-            nextContainer.style.display = this.liveScans.length > 1 ? 'block' : 'none';
-        }
-        
-        // Center map on current vessel
-        this.centerMapOnCurrentVessel();
-    }
-    
-    // Center map on current carousel vessel
-    centerMapOnCurrentVessel() {
-        if (!this.detectMobileLayout() || this.liveScans.length === 0) return;
-        
-        const currentVessel = this.liveScans[this.currentCarouselIndex];
-        if (!currentVessel || !this.map1) return;
-        
-        const position = new google.maps.LatLng(currentVessel.lat, currentVessel.lng);
-        this.map1.setCenter(position);
-        this.map1.setZoom(14); // Close zoom for mobile
-        
-        console.log(`Centered map on vessel: ${currentVessel.name}`);
-    }
-    
-    // Carousel navigation methods
-    carouselNext() {
-        if (this.liveScans.length === 0) return;
-        
-        this.currentCarouselIndex = (this.currentCarouselIndex + 1) % this.liveScans.length;
-        this.updateMobileCarouselDisplay();
-    }
-    
-    carouselPrevious() {
-        if (this.liveScans.length === 0) return;
-        
-        this.currentCarouselIndex = this.currentCarouselIndex === 0 
-            ? this.liveScans.length - 1 
-            : this.currentCarouselIndex - 1;
-        this.updateMobileCarouselDisplay();
-    }
-    
-    // Auto-advance functionality
-    startCarouselAutoAdvance() {
-        if (this.carouselInterval) {
-            clearInterval(this.carouselInterval);
-        }
-        
-        this.carouselInterval = setInterval(() => {
-            this.carouselNext();
-        }, this.carouselDelay * 1000);
-        
-        console.log(`Started carousel auto-advance: ${this.carouselDelay}s`);
-    }
-    
-    stopCarouselAutoAdvance() {
-        if (this.carouselInterval) {
-            clearInterval(this.carouselInterval);
-            this.carouselInterval = null;
-        }
-        console.log('Stopped carousel auto-advance');
-    }
-    
-    // Toggle auto-advance
-    toggleCarouselAuto() {
-        this.carouselAutoEnabled = !this.carouselAutoEnabled;
-        
-        if (this.carouselAutoEnabled) {
-            this.startCarouselAutoAdvance();
-        } else {
-            this.stopCarouselAutoAdvance();
-        }
-        
-        // Update button state (will implement UI in next step)
-        this.updateMobileControlButtons();
-    }
-    
-    // Set carousel delay
-    setCarouselDelay(seconds) {
-        this.carouselDelay = Math.max(2, Math.min(60, seconds)); // Clamp between 2-60
-        
-        if (this.carouselAutoEnabled) {
-            this.startCarouselAutoAdvance(); // Restart with new delay
-        }
-        
-        // Update UI (will implement in next step)
-        this.updateMobileControlButtons();
-    }
-    
-    // Setup mobile navigation - hamburger menu and mobile controls
-    setupMobileNavigation() {
-        const mobileToggle = document.getElementById('mobile-toggle');
-        const navMenu = document.getElementById('nav-menu');
-        const mobileOverlay = document.getElementById('mobile-menu-overlay');
-        const mainContent = document.getElementById('main-content');
-        
-        if (!mobileToggle || !navMenu || !mobileOverlay) {
-            console.warn('Mobile navigation elements not found');
-            return;
-        }
-        
-        // Hamburger menu toggle
-        mobileToggle.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            
-            const isOpen = navMenu.classList.contains('mobile-open');
-            
-            if (isOpen) {
-                this.closeMobileMenu();
-            } else {
-                this.openMobileMenu();
-            }
-        });
-        
-        // Close mobile menu when clicking on overlay
-        mobileOverlay.addEventListener('click', () => {
-            this.closeMobileMenu();
-        });
-        
-        // Close mobile menu when clicking on nav items
-        const navButtons = navMenu.querySelectorAll('.nav-button');
-        navButtons.forEach(button => {
-            button.addEventListener('click', () => {
-                this.closeMobileMenu();
+        if (tileViewBtn && listViewBtn) {
+            tileViewBtn.addEventListener('click', () => {
+                this.handleViewChange('tile');
+                tileViewBtn.classList.add('active');
+                listViewBtn.classList.remove('active');
             });
-        });
-        
-        console.log('Mobile navigation setup complete');
-    }
-    
-    openMobileMenu() {
-        const navMenu = document.getElementById('nav-menu');
-        const mobileToggle = document.getElementById('mobile-toggle');
-        const mobileOverlay = document.getElementById('mobile-menu-overlay');
-        
-        if (navMenu) {
-            navMenu.classList.add('mobile-open');
-        }
-        
-        if (mobileOverlay) {
-            mobileOverlay.classList.add('active');
-        }
-        
-        if (mobileToggle) {
-            mobileToggle.innerHTML = '<i class="fa-solid fa-times"></i>';
-        }
-        
-        // Prevent body scrolling when menu is open
-        document.body.style.overflow = 'hidden';
-        
-        console.log('Mobile menu opened');
-    }
-    
-    closeMobileMenu() {
-        const navMenu = document.getElementById('nav-menu');
-        const mobileToggle = document.getElementById('mobile-toggle');
-        const mobileOverlay = document.getElementById('mobile-menu-overlay');
-        
-        if (navMenu) {
-            navMenu.classList.remove('mobile-open');
-        }
-        
-        if (mobileOverlay) {
-            mobileOverlay.classList.remove('active');
-        }
-        
-        if (mobileToggle) {
-            mobileToggle.innerHTML = '<i class="fa-solid fa-bars"></i>';
-        }
-        
-        // Restore body scrolling
-        document.body.style.overflow = '';
-        
-        console.log('Mobile menu closed');
-    }
-    
-    // Mobile list view toggle
-    toggleMobileListView() {
-        const listBtn = document.getElementById('mobile-list-btn');
-        const vesselTiles = document.getElementById('vessel-tiles');
-        const vesselListView = document.getElementById('vessel-list-view');
-        
-        if (!listBtn || !vesselTiles || !vesselListView) return;
-        
-        const isListActive = listBtn.classList.contains('active');
-        
-        if (isListActive) {
-            // Switch back to tile view
-            vesselTiles.style.display = 'block';
-            vesselListView.style.display = 'none';
-            listBtn.classList.remove('active');
-            listBtn.innerHTML = '<span class="led"></span>List';
             
-            // Resume carousel if auto is enabled
-            if (this.carouselAutoEnabled) {
-                this.startCarouselAutoAdvance();
-            }
-        } else {
-            // Switch to list view
-            vesselTiles.style.display = 'none';
-            vesselListView.style.display = 'block';
-            listBtn.classList.add('active');
-            listBtn.innerHTML = '<span class="led on"></span>Tile';
-            
-            // Stop carousel in list view
-            this.stopCarouselAutoAdvance();
-            
-            // Update list view
-            this.updateVesselListView();
+            listViewBtn.addEventListener('click', () => {
+                this.handleViewChange('list');
+                listViewBtn.classList.add('active');
+                tileViewBtn.classList.remove('active');
+            });
+        }
+        
+        if (announcementsBtn) {
+            announcementsBtn.addEventListener('click', () => {
+                this.toggleAnnouncements();
+                announcementsBtn.classList.toggle('active');
+            });
         }
     }
-    
-    // Mobile satellite toggle
-    toggleMobileSatellite() {
-        const satelliteBtn = document.getElementById('mobile-satellite-btn');
-        
-        if (!satelliteBtn || !this.map1) return;
-        
-        const isSatelliteActive = satelliteBtn.classList.contains('active');
-        
-        if (isSatelliteActive) {
-            // Switch to roadmap
-            this.map1.setMapTypeId('roadmap');
-            satelliteBtn.classList.remove('active');
-            satelliteBtn.innerHTML = '<span class="led"></span>Satellite';
-        } else {
-            // Switch to satellite
-            this.map1.setMapTypeId('satellite');
-            satelliteBtn.classList.add('active');
-            satelliteBtn.innerHTML = '<span class="led on"></span>Map';
-        }
+
+    // Handle view changes from settings dialog
+handleViewChange(viewType) {
+    // Don't trigger page navigation, just change the view
+    if (viewType === 'tile') {
+        this.switchToTileView();
+    } else if (viewType === 'list') {
+        this.switchToListView();
     }
     
-    // Update mobile control button states
-    updateMobileControlButtons() {
-        if (!this.detectMobileLayout()) return;
-        
-        // Update auto button
-        const autoBtn = document.getElementById('mobile-auto-btn');
-        if (autoBtn) {
-            autoBtn.classList.toggle('active', this.carouselAutoEnabled);
-            const led = autoBtn.querySelector('.led');
-            if (led) {
-                led.classList.toggle('on', this.carouselAutoEnabled);
-            }
-        }
-        
-        // Update delay display
-        const delayDisplay = document.getElementById('mobile-delay-display');
-        const delaySlider = document.getElementById('mobile-delay-slider');
-        if (delayDisplay) {
-            delayDisplay.textContent = `${this.carouselDelay}s`;
-        }
-        if (delaySlider) {
-            delaySlider.value = this.carouselDelay;
-        }
-        
-        console.log('Mobile control buttons updated');
+    // Ensure Maps page stays active
+    const mapsNavBtn = document.querySelector('[data-page="maps"]');
+    if (mapsNavBtn && !mapsNavBtn.classList.contains('active')) {
+        // Re-activate maps navigation without triggering page change
+        document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+        mapsNavBtn.classList.add('active');
     }
 }
+
+// Switch to tile view without page navigation
+switchToTileView() {
+    const vesselTiles = document.getElementById('vessel-tiles');
+    const vesselListView = document.getElementById('vessel-list-view');
+    
+    if (vesselTiles && vesselListView) {
+        vesselTiles.style.display = 'block';
+        vesselListView.style.display = 'none';
+    }
+    
+    // Update desktop view buttons if they exist
+    const tileViewBtn = document.getElementById('tile-view-btn');
+    const listViewBtn = document.getElementById('list-view-btn');
+    
+    if (tileViewBtn && listViewBtn) {
+        tileViewBtn.classList.add('active');
+        listViewBtn.classList.remove('active');
+    }
+}
+
+// Switch to list view without page navigation
+switchToListView() {
+    const vesselTiles = document.getElementById('vessel-tiles');
+    const vesselListView = document.getElementById('vessel-list-view');
+    
+    if (vesselTiles && vesselListView) {
+        vesselTiles.style.display = 'none';
+        vesselListView.style.display = 'block';
+        this.updateVesselListView(); // Regenerate list view content
+    }
+    
+    // Update desktop view buttons if they exist
+    const tileViewBtn = document.getElementById('tile-view-btn');
+    const listViewBtn = document.getElementById('list-view-btn');
+    
+    if (tileViewBtn && listViewBtn) {
+        tileViewBtn.classList.remove('active');
+        listViewBtn.classList.add('active');
+    }
+}
+
+setupVesselCardEvents() {
+    // Clear any existing active map button when regenerating content
+    this.activeMapButton = null;
+    
+    // History button events (if they exist)
+    document.querySelectorAll('.history-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const vesselId = e.target.dataset.vesselId;
+            this.showVesselHistory(vesselId);
+        });
+    });
+    
+    // Map button events - use new toggle functionality
+    document.querySelectorAll('.map-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const vesselId = e.target.dataset.mapId;
+            this.handleMapButtonClick(vesselId, e.target);
+        });
+    });
+}
+
+setupListViewEvents() {
+    // Handle map buttons
+    document.querySelectorAll('.list-view-unit .map-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const vesselId = btn.dataset.mapId;
+            this.handleMapButtonClick(vesselId, btn);
+        });
+    });
+    
+    // Handle detail toggle buttons
+    document.querySelectorAll('.list-view-unit .detail-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const vesselId = btn.dataset.vesselId;
+            this.toggleUnitDetail(vesselId);
+        });
+    });
+    
+    console.log('List view events setup complete');
+}
+
+// Mobile layout detection and setup
+detectMobileLayout() {
+    return window.innerWidth <= 768;
+}
+
+setupMobileLayout() {
+    if (this.detectMobileLayout()) {
+        this.setupMobileNavigation();
+        this.setupMobileCarousel();
+        this.setupMobileControls();
+        this.showMobileElements();
+    }
+}
+
+setupMobileNavigation() {
+    const hamburgerBtn = document.getElementById('mobile-menu-toggle');
+    const mobileMenu = document.getElementById('mobile-menu');
+    const overlay = document.getElementById('mobile-overlay');
+    
+    if (!hamburgerBtn || !mobileMenu || !overlay) return;
+    
+    hamburgerBtn.addEventListener('click', () => {
+        mobileMenu.classList.toggle('open');
+        overlay.style.display = mobileMenu.classList.contains('open') ? 'block' : 'none';
+    });
+    
+    overlay.addEventListener('click', () => {
+        mobileMenu.classList.remove('open');
+        overlay.style.display = 'none';
+    });
+    
+    // Close menu when nav items are clicked
+    document.querySelectorAll('#mobile-menu .nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            mobileMenu.classList.remove('open');
+            overlay.style.display = 'none';
+        });
+    });
+}
+
+setupMobileCarousel() {
+    const prevBtn = document.getElementById('mobile-carousel-prev');
+    const nextBtn = document.getElementById('mobile-carousel-next');
+    
+    if (prevBtn) {
+        prevBtn.addEventListener('click', () => {
+            this.previousCarouselVessel();
+        });
+    }
+    
+    if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+            this.nextCarouselVessel();
+        });
+    }
+}
+
+setupMobileControls() {
+    // Auto toggle
+    const autoBtn = document.getElementById('mobile-auto-btn');
+    if (autoBtn) {
+        autoBtn.addEventListener('click', () => {
+            this.toggleCarouselAuto();
+        });
+    }
+    
+    // Delay control
+    const delaySlider = document.getElementById('mobile-delay-slider');
+    if (delaySlider) {
+        delaySlider.addEventListener('input', (e) => {
+            this.updateCarouselDelay(parseInt(e.target.value));
+        });
+    }
+    
+    // List toggle
+    const listBtn = document.getElementById('mobile-list-btn');
+    if (listBtn) {
+        listBtn.addEventListener('click', () => {
+            this.toggleMobileListView();
+        });
+    }
+    
+    // Satellite toggle
+    const satelliteBtn = document.getElementById('mobile-satellite-btn');
+    if (satelliteBtn) {
+        satelliteBtn.addEventListener('click', () => {
+            this.toggleMobileSatellite();
+        });
+    }
+}
+
+showMobileElements() {
+    if (!this.detectMobileLayout()) return;
+    
+    const mobileInfo = document.getElementById('mobile-site-info');
+    const mobileLiveCount = document.getElementById('mobile-live-count');
+    
+    if (mobileInfo) {
+        mobileInfo.style.display = 'block';
+    }
+    
+    // Only show live count on Maps page
+    if (mobileLiveCount && window.location.hash === '#maps') {
+        mobileLiveCount.style.display = 'inline-block';
+    }
+}
+
+// Carousel methods
+previousCarouselVessel() {
+    if (this.liveScans.length === 0) return;
+    
+    this.currentCarouselIndex = this.currentCarouselIndex > 0 
+        ? this.currentCarouselIndex - 1 
+        : this.liveScans.length - 1;
+    
+    this.updateMobileCarouselDisplay();
+    this.centerMapOnCurrentVessel();
+}
+
+nextCarouselVessel() {
+    if (this.liveScans.length === 0) return;
+    
+    this.currentCarouselIndex = this.currentCarouselIndex < this.liveScans.length - 1 
+        ? this.currentCarouselIndex + 1 
+        : 0;
+    
+    this.updateMobileCarouselDisplay();
+    this.centerMapOnCurrentVessel();
+}
+
+updateMobileCarouselDisplay() {
+    if (!this.detectMobileLayout() || this.liveScans.length === 0) return;
+    
+    const currentVessel = this.liveScans[this.currentCarouselIndex];
+    if (!currentVessel) return;
+    
+    // Update vessel tiles to show only current vessel
+    const vesselTiles = document.getElementById('vessel-tiles');
+    if (vesselTiles) {
+        vesselTiles.innerHTML = this.createVesselCard(currentVessel);
+        this.setupVesselCardEvents();
+    }
+    
+    // Show/hide carousel buttons based on vessel count
+    const prevBtn = document.getElementById('mobile-carousel-prev');
+    const nextBtn = document.getElementById('mobile-carousel-next');
+    
+    if (prevBtn && nextBtn) {
+        const showButtons = this.liveScans.length > 1;
+        prevBtn.style.display = showButtons ? 'block' : 'none';
+        nextBtn.style.display = showButtons ? 'block' : 'none';
+    }
+}
+
+centerMapOnCurrentVessel() {
+    if (!this.detectMobileLayout() || this.liveScans.length === 0) return;
+    
+    const currentVessel = this.liveScans[this.currentCarouselIndex];
+    if (currentVessel) {
+        this.centerMapOnVessel(currentVessel.id);
+    }
+}
+
+toggleCarouselAuto() {
+    this.carouselAutoEnabled = !this.carouselAutoEnabled;
+    
+    const autoBtn = document.getElementById('mobile-auto-btn');
+    if (autoBtn) {
+        autoBtn.classList.toggle('active', this.carouselAutoEnabled);
+        const led = autoBtn.querySelector('.led');
+        if (led) {
+            led.classList.toggle('on', this.carouselAutoEnabled);
+        }
+    }
+    
+    if (this.carouselAutoEnabled) {
+        this.startCarouselAutoAdvance();
+    } else {
+        this.stopCarouselAutoAdvance();
+    }
+}
+
+updateCarouselDelay(seconds) {
+    this.carouselDelay = seconds;
+    
+    const delayDisplay = document.getElementById('mobile-delay-display');
+    if (delayDisplay) {
+        delayDisplay.textContent = `${seconds} Sec`;
+    }
+    
+    // Restart auto-advance with new delay if it's enabled
+    if (this.carouselAutoEnabled) {
+        this.stopCarouselAutoAdvance();
+        this.startCarouselAutoAdvance();
+    }
+}
+
+startCarouselAutoAdvance() {
+    this.stopCarouselAutoAdvance(); // Clear any existing interval
+    
+    if (this.carouselAutoEnabled && this.liveScans.length > 1) {
+        this.carouselInterval = setInterval(() => {
+            this.nextCarouselVessel();
+        }, this.carouselDelay * 1000);
+    }
+}
+
+stopCarouselAutoAdvance() {
+    if (this.carouselInterval) {
+        clearInterval(this.carouselInterval);
+        this.carouselInterval = null;
+    }
+}
+
+toggleMobileListView() {
+   const listBtn = document.getElementById('mobile-list-btn');
+   const vesselTiles = document.getElementById('vessel-tiles');
+   const vesselListView = document.getElementById('vessel-list-view');
+   const carouselPrev = document.getElementById('mobile-carousel-prev'); // Fixed selector
+   const carouselNext = document.getElementById('mobile-carousel-next'); // Fixed selector (removed -ctrl)
+   
+   if (!listBtn || !vesselTiles || !vesselListView) return;
+   
+   const isListActive = listBtn.classList.contains('active');
+   
+   if (isListActive) {
+      // Switch back to tile view (mobile carousel)
+      vesselTiles.style.display = 'block';
+      vesselListView.style.display = 'none';
+      listBtn.classList.remove('active');
+      listBtn.innerHTML = '<span class="led"></span>List';
+      
+      // Show carousel buttons
+      if (carouselPrev) carouselPrev.style.display = 'block';
+      if (carouselNext) carouselNext.style.display = 'block';
+      
+      // Resume carousel if auto is enabled
+      if (this.carouselAutoEnabled) {
+         this.startCarouselAutoAdvance();
+      }
+      
+      // Resume mobile carousel map centering
+      this.centerMapOnCurrentVessel();
+      
+      console.log('Mobile: Switched to tile view (carousel)');
+   } else {
+      // Switch to list view
+      vesselTiles.style.display = 'none';
+      vesselListView.style.display = 'block';
+      listBtn.classList.add('active');
+      listBtn.innerHTML = '<span class="led on"></span>Tile';
+      
+      // Hide carousel buttons in list view
+      if (carouselPrev) {
+         carouselPrev.style.display = 'none';
+         console.log('Hiding carousel prev button');
+      }
+      if (carouselNext) {
+         carouselNext.style.display = 'none';
+         console.log('Hiding carousel next button');
+      }
+      
+      // Stop carousel auto-advance in list view
+      this.stopCarouselAutoAdvance();
+      
+      // Update list view with waypoints
+      this.updateVesselListView();
+      
+      console.log('Mobile: Switched to list view');
+   }
+}
+
+toggleMobileSatellite() {
+    const satelliteBtn = document.getElementById('mobile-satellite-btn');
+    
+    if (!satelliteBtn || !this.map1) return;
+    
+    const isActive = satelliteBtn.classList.contains('active');
+    
+    if (isActive) {
+        // Switch to roadmap
+        this.map1.setMapTypeId('roadmap');
+        satelliteBtn.classList.remove('active');
+        satelliteBtn.innerHTML = '<span class="led"></span>Satellite';
+    } else {
+        // Switch to satellite
+        this.map1.setMapTypeId('satellite');
+        satelliteBtn.classList.add('active');
+        satelliteBtn.innerHTML = '<span class="led on"></span>Satellite';
+    }
+}
+
+
+// New method to generate list view with waypoint bands
+generateListViewWithWaypoints() {
+    if (!this.mapMarkersConfig || !this.mapMarkersConfig.waypointLines) {
+        // Fallback: just show vessels without waypoint organization
+        return this.listViewScans.map(vessel => this.createListViewUnit(vessel)).join('');
+    }
+    
+    const waypoints = [...this.mapMarkersConfig.waypointLines].sort((a, b) => b.mile - a.mile);
+    let html = '';
+    
+    console.log('Generating list view with waypoints...');
+    
+    for (let i = 0; i < waypoints.length; i++) {
+        const currentWaypoint = waypoints[i];
+        const nextWaypoint = waypoints[i + 1];
+        
+        // Add waypoint band
+        html += this.createWaypointBand(currentWaypoint);
+        
+        // Get vessels in this section
+        const vesselsInSection = this.getVesselsBetweenWaypoints(currentWaypoint, nextWaypoint);
+        
+        // Add vessels for this section - USE createListViewUnit consistently
+        vesselsInSection.forEach(vessel => {
+            html += this.createListViewUnit(vessel);
+        });
+        
+        console.log(`Added ${vesselsInSection.length} vessels to section: ${currentWaypoint.label}`);
+    }
+    
+    // Add any remaining vessels that might be beyond the last waypoint
+    const lastWaypoint = waypoints[waypoints.length - 1];
+    if (lastWaypoint) {
+        const remainingVessels = this.getVesselsBeyondWaypoint(lastWaypoint, 'after');
+        if (remainingVessels.length > 0) {
+            html += `
+                <div class="waypoint-band">
+                    <div class="waypoint-label">Below Mile ${lastWaypoint.mile}</div>
+                </div>
+            `;
+            // FIX: Use createListViewUnit for remaining vessels too
+            remainingVessels.forEach(vessel => {
+                html += this.createListViewUnit(vessel);
+            });
+            console.log(`Added ${remainingVessels.length} vessels below last waypoint`);
+        }
+    }
+    
+    return html;
+}
+
+
+
+
+showNoVesselsMessage() {
+    const vesselTiles = document.getElementById('vessel-tiles');
+    const vesselListView = document.getElementById('vessel-list-view');
+    
+    const noVesselsHTML = `
+        <div class="no-vessels-message">
+            <h3>No Vessels Currently in Range</h3>
+            <p>Vessels will appear here when they enter the selected area.</p>
+        </div>
+    `;
+    
+    if (vesselTiles) {
+        vesselTiles.innerHTML = noVesselsHTML;
+    }
+    if (vesselListView) {
+        vesselListView.innerHTML = noVesselsHTML;
+    }
+}
+
+updateVesselCount() {
+    const vesselCount = this.liveScans.length;
+    
+    // Update desktop title
+    const vesselCountTitle = document.getElementById('vessel-count-title');
+    if (vesselCountTitle) {
+        vesselCountTitle.textContent = `${vesselCount} LIVE`;
+    }
+    
+    // Update mobile live count
+    const mobileLiveCount = document.getElementById('mobile-live-count');
+    if (mobileLiveCount && this.detectMobileLayout()) {
+        mobileLiveCount.textContent = `${vesselCount} LIVE`;
+        mobileLiveCount.style.display = 'inline-block';
+    }
+}
+
+  createVesselCard(vessel) {
+    // Use responsive labels based on viewport width
+    const isMobile = window.innerWidth <= 768;
+    const isTablet = window.innerWidth <= 1024 && window.innerWidth > 768;
+    
+    // Define responsive labels
+    const labels = {
+        type: isMobile ? "TYPE:" : "TYPE:",
+        mmsi: isMobile ? "MMSI:" : "MMSI #:",
+        course: isMobile ? "COURSE:" : "COURSE:",
+        speed: isMobile ? "SPEED:" : "SPEED:",
+        direction: isMobile ? "DIR:" : "DIRECTION:",
+        coordinates: isMobile ? "COORDS:" : "COORDINATES:"
+    };
+    
+    return `
+        <div class="vessel-card listMode">
+            <!-- Card Title (dark blue band) -->
+            <div class="list-wrap">
+                <h4 class="map-label${vessel.vesselWatchOn ? ' type-watched' : ''}">${vessel.mapLabel}</h4>
+                <div class="tile-title">${vessel.name}</div>
+                <div class="dir-container">
+                    <img src="${vessel.dirImg}" class="dir-img" alt="Direction">
+                    <span class="speed">${vessel.spd}</span>
+                </div>
+            </div>
+            <!-- Data (black band) -->
+            <div class="data-cont grid2-container">
+              <div id="data-table">
+                 <ul id="selected-vessel">
+                 <li class="dataPoint"><span class="th">${labels.type}</span> <span class="td">${vessel.type}</span></li>
+                 <li class="dataPoint"><span class="th">${labels.mmsi}</span> <span class="td">${vessel.id}</span></li>
+                 <li class="dataPoint"><span class="th">${labels.course}</span> <span class="td">${vessel.course}°</span></li>
+                 <li class=dataPoint><span class=th>${labels.speed}</span> <span class=td>${vessel.speed} Knots</span></li>
+                 <li class="dataPoint"><span class="th">${labels.direction}</span> <span class="td dir">${vessel.dir}</span>  </li>
+                 <li class="dataPoint"><span class="th">${labels.coordinates}</span> <span class="td dir">${vessel.rndLat}, ${vessel.rndLng}</span>  
+                 </li>
+                 </ul>
+              </div>
+            </div>
+            <!-- Position (gold band) with map button -->
+            <h5><button class="map-btn" data-map-id="${vessel.id}">Map</button> ${vessel.liveLocation}</h5>
+        </div>
+    `;
+   }
+
+   updateVesselList() {
+      const vesselTiles = document.getElementById('vessel-tiles');
+      if (!vesselTiles) return;
+      
+      if (this.liveScans.length === 0) {
+         this.showNoVesselsMessage();
+         return;
+      }
+      
+      // Check if list view is currently active
+      const vesselListView = document.getElementById('vessel-list-view');
+      const isListViewActive = vesselListView && vesselListView.style.display === 'block';
+      
+      // Only update tiles if list view is not active
+      if (!isListViewActive) {
+         if (this.detectMobileLayout()) {
+               // Mobile: show only current carousel vessel
+               console.log('Updating mobile carousel with', this.liveScans.length, 'vessels');
+               this.updateMobileCarouselDisplay();
+         } else {
+               // Desktop: show all vessels as tiles with proper flexbox
+               vesselTiles.style.display = 'flex';
+               vesselTiles.style.flexWrap = 'wrap';
+               const vesselHTML = this.liveScans.map(vessel => this.createVesselCard(vessel)).join('');
+               vesselTiles.innerHTML = vesselHTML;
+               this.setupVesselCardEvents();
+               
+               console.log('Updated desktop tiles with', this.liveScans.length, 'vessels');
+         }
+      }
+      
+      // Update list view if it's currently active
+      if (isListViewActive) {
+         this.updateVesselListView();
+      }
+   }
+
+updateVesselListView() {
+    this.organizeVesselsForListView();
+    
+    const vesselListView = document.getElementById('vessel-list-view');
+    if (!vesselListView) return;
+    
+    if (this.listViewScans.length === 0) {
+        vesselListView.innerHTML = `
+            <div class="no-vessels-message">
+                <h3>No Vessels Currently in Range</h3>
+                <p>Vessels will appear here when they enter the selected area.</p>
+            </div>
+        `;
+        return;
+    }
+    
+    // Use your existing waypoint generation method
+    const listHTML = this.generateListViewWithWaypoints();
+    vesselListView.innerHTML = listHTML;
+    
+    // Make sure this line is present - it sets up the expand/collapse events
+    this.setupListViewEvents();
+}
+
+   toggleUnitDetail(vesselId) {
+      const unit = document.getElementById(`unit-${vesselId}`);
+      const detailBtn = unit?.querySelector('.detail-btn');
+      const dataCont = unit?.querySelector('.data-cont');
+      
+      if (!unit || !detailBtn || !dataCont) return;
+      
+      const isOpen = this.openDetailUnits.has(vesselId);
+      
+      if (isOpen) {
+         // Close detail
+         dataCont.style.display = 'none';
+         detailBtn.textContent = '˅';
+         this.openDetailUnits.delete(vesselId);
+      } else {
+         // Open detail
+         dataCont.style.display = 'block';
+         detailBtn.textContent = '˄';
+         this.openDetailUnits.add(vesselId);
+      }
+   }
+
+   restoreDetailStates() {
+      this.openDetailUnits.forEach(vesselId => {
+         const unit = document.getElementById(`unit-${vesselId}`);
+         const detailBtn = unit?.querySelector('.detail-btn');
+         const dataCont = unit?.querySelector('.data-cont');
+         
+         if (dataCont && detailBtn) {
+               dataCont.style.display = 'block';
+               detailBtn.textContent = '˄';
+         }
+      });
+   }
+
+   // Map type change handler
+   handleMapTypeChange(mapType) {
+      if (this.map1) {
+         this.map1.setMapTypeId(mapType);
+      }
+   }
+
+   // Announcements toggle handler
+   toggleAnnouncements() {
+      this.announcementsEnabled = !this.announcementsEnabled;
+      console.log('Announcements:', this.announcementsEnabled ? 'ON' : 'OFF');
+   }
+
+   setViewMode(mode) {
+        console.log('Maps module: Setting view mode to', mode);
+        if (mode === 'list') {
+            this.switchToListView(); // This method exists
+        } else {
+            this.switchToTileView(); // This method exists
+        }
+    }
+    
+    setMapType(type) {
+        console.log('Maps module: Setting map type to', type);
+        if (this.map1) { // Use map1, not map
+            this.map1.setMapTypeId(type);
+        }
+    }
+    
+    // Add refresh method for view manager
+    refreshDisplay() {
+        const viewMode = _shared_StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].getState('viewMode');
+        this.setViewMode(viewMode);
+    }
+
+}
+
+
 
 /***/ })
 
 }]);
-//# sourceMappingURL=src_app_modules_maps_js.eaa2ee0ea6653da52363.js.map
+//# sourceMappingURL=src_app_modules_maps_js.4d3b2867dd91b76483b3.js.map
