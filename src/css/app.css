@@ -290,6 +290,16 @@ main {
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
+/* Activity page needs extra padding to show content below sub-nav */
+#activity-page .page-header {
+    padding: 6rem 1rem 1rem 1rem;
+}
+
+/* Maps page should keep minimal padding */
+#maps-page .page-header {
+    padding: 1rem;
+}
+
 .page-header h2 {
     color: #2c3e50;
     font-size: 2rem;
@@ -308,33 +318,6 @@ main {
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
-/* Activity Page Styles */
-.activity-filters {
-    display: flex;
-    gap: 0.5rem;
-    margin-bottom: 1.5rem;
-    flex-wrap: wrap;
-}
-
-.filter-btn {
-    padding: 0.5rem 1rem;
-    border: 2px solid #3498db;
-    background: white;
-    color: #3498db;
-    border-radius: 4px;
-    cursor: pointer;
-    transition: all 0.3s ease;
-}
-
-.filter-btn.active,
-.filter-btn:hover {
-    background: #3498db;
-    color: white;
-}
-
-.activity-list {
-    min-height: 300px;
-}
 
 /* History Page Styles */
 .search-area {
@@ -510,7 +493,7 @@ img.dir-img {
 
 /* Page Header with Submenu - hidden since moved to settings dialog */
 .page-header {
-    padding: 1rem 2rem;
+    padding: 6rem 2rem;
     background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
     color: white;
     margin-bottom: 0;
@@ -923,6 +906,11 @@ img.dir-img {
     
     .site-info {
         display: none;
+    }
+
+    .activity-filters {
+        margin-top: 5rem;
+        
     }
 }
 

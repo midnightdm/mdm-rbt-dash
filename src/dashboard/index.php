@@ -71,6 +71,7 @@ $json = json_encode($obj);
   <link rel="shortcut icon" href="/images/favicon.ico" type="image/x-icon">
   <link href="https://vjs.zencdn.net/8.3.0/video-js.css" rel="stylesheet" />
   <link rel="stylesheet" href="/css/dashboard.css"> 
+  <link rel="stylesheet" href="/css/highway-mile-marker.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
   <title>Riverboat Tracker Dashboard</title>
 </head>
@@ -187,7 +188,23 @@ $json = json_encode($obj);
     </div>
   </div>
 
-
+  <div id="popup3" class="popup">
+    <div class="content">  
+      <h1>Keyboard Shortcuts</h1> 
+          <ul>
+        <li><strong>CTRL+SPACE</strong> Last Vessel Announcement</li>
+        <li><strong>SHIFT+SPACE</strong> Last Watched Vessel</li>
+        <li><strong>SHIFT+HOME</strong> Reset Map Defaults</li>
+        <li><strong>SHIFT+L</strong> List These Shortcuts</li>  
+        <li><strong>SHIFT+T</strong> TV Promo Mode</li>  
+        <li><strong>SHIFT+V</strong> Play Video Stream</li>
+        <li><strong>SHIFT+F</strong> Video Full Window</li>
+      </ul>
+      <button id="sb3" class="second-button">Close</button>
+      
+     </div>
+    </div>
+  </div>
 
 
 <script type="text/JavaScript">
@@ -198,11 +215,11 @@ $json = json_encode($obj);
 
    
    <!-- Load compiled dashboard script -->
-   <script src="/js/dashboard/index.js"></script>
+   <script src="/js/dashboard/index.mjs"></script>
    
    <!-- Load Google Maps with callback -->
    <script async="async" defer="defer"
-      src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA6KlSt8IQBSm7TiDszs29bhKaVev-e1Tw&callback=initMap">
+      src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA6KlSt8IQBSm7TiDszs29bhKaVev-e1Tw&callback=initMap&libraries=marker">
    </script>  
 
    <script src="https://vjs.zencdn.net/8.3.0/video.min.js"></script>

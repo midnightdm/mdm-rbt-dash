@@ -1,4 +1,4 @@
-import stateManager from './StateManager.js';
+import stateManager from './StateManager.mjs';
 
 class ViewManager {
     constructor() {

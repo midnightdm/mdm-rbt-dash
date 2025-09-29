@@ -1,22 +1,26 @@
-/******/ (() => { // webpackBootstrap
-/******/ 	"use strict";
-/******/ 	var __webpack_modules__ = ({
+/******/ var __webpack_modules__ = ({
 
-/***/ "./src/app/index.js":
-/*!**************************!*\
-  !*** ./src/app/index.js ***!
-  \**************************/
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+/***/ "./src/app/index.mjs":
+/*!***************************!*\
+  !*** ./src/app/index.mjs ***!
+  \***************************/
+/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
 
 __webpack_require__.r(__webpack_exports__);
-/* harmony import */ var _shared_StateManager_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../shared/StateManager.js */ "./src/shared/StateManager.js");
-/* harmony import */ var _shared_ViewManager_js__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../shared/ViewManager.js */ "./src/shared/ViewManager.js");
+/* harmony import */ var _shared_StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../shared/StateManager.mjs */ "./src/shared/StateManager.mjs");
+/* harmony import */ var _shared_ViewManager_mjs__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../shared/ViewManager.mjs */ "./src/shared/ViewManager.mjs");
 
 
+console.log('[Tracer] index.mjs loaded');
 
-// src/app/index.js - Core navigation and routing only
+// Lightweight boot marker (can be removed later)
+window.__APP_BUILD_INFO = { startedAt: new Date().toISOString() };
+console.log('[BOOT] app bundle start', window.__APP_BUILD_INFO.startedAt);
+
+// src/app/index.mjs - Core navigation and routing only
 class RiverboatApp {
     constructor() {
+        console.log('[Tracer] RiverboatApp constructor called');
         this.currentPage = window.appData?.currentPage || 'maps';
         this.siteID = window.appData?.siteID || 'regional';
         this.range = window.appData?.range || 20;
@@ -49,9 +53,13 @@ class RiverboatApp {
          this.updateSiteInfo();
          console.log('✅ STEP 5: Site info updated');
 
-         console.log('🚀 STEP 6: Showing page:', this.currentPage);
-         this.showPage(this.currentPage);
-         console.log('✅ STEP 6: Page shown');
+                 console.log('🚀 STEP 6: Showing page:', this.currentPage);
+                 try {
+                     await this.showPage(this.currentPage);
+                     console.log('✅ STEP 6: Page shown');
+                 } catch(e) {
+                     console.error('❌ showPage failed at init', e);
+                 }
 
          console.log('🚀 STEP 7: Updating navigation...');
          this.updateActiveNavButton();
@@ -70,18 +78,19 @@ async initializeStateManager() {
                 currentPage: this.currentPage,
                 viewMode: 'tiles', // Default view mode
                 mapMode: 'roadmap', // Default map mode
-                mobileMenuOpen: false
+                mobileMenuOpen: false,
+                announcementsEnabled: true // Default announcements on
             };
             
             // Set initial state if not already set
             Object.keys(initialState).forEach(key => {
-                if (_shared_StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].getState(key) === undefined) {
-                    _shared_StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].setState({ [key]: initialState[key] });
+                if (_shared_StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].getState(key) === undefined) {
+                    _shared_StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].setState({ [key]: initialState[key] });
                 }
             });
             
             // Initialize view manager
-            _shared_ViewManager_js__WEBPACK_IMPORTED_MODULE_1__["default"].initialize();
+            _shared_ViewManager_mjs__WEBPACK_IMPORTED_MODULE_1__["default"].initialize();
             
             // Subscribe to state changes
             this.setupStateSubscriptions();
@@ -94,7 +103,7 @@ async initializeStateManager() {
 
     setupStateSubscriptions() {
         // Subscribe to view mode changes
-        _shared_StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].subscribe('viewMode', (viewMode) => {
+        _shared_StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].subscribe('viewMode', (viewMode) => {
             this.updateViewModeButtons(viewMode);
             if (this.currentModule && this.currentModule.setViewMode) {
                 this.currentModule.setViewMode(viewMode);
@@ -102,7 +111,7 @@ async initializeStateManager() {
         });
 
         // Subscribe to map mode changes
-        _shared_StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].subscribe('mapMode', (mapMode) => {
+        _shared_StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].subscribe('mapMode', (mapMode) => {
             this.updateMapTypeButtons(mapMode);
             if (this.currentModule && this.currentModule.setMapType) {
                 this.currentModule.setMapType(mapMode);
@@ -110,10 +119,19 @@ async initializeStateManager() {
         });
 
         // Subscribe to mobile menu changes
-        _shared_StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].subscribe('mobileMenuOpen', (isOpen) => {
+        _shared_StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].subscribe('mobileMenuOpen', (isOpen) => {
             const navMenu = document.getElementById('nav-menu');
             if (navMenu) {
                 navMenu.classList.toggle('mobile-open', isOpen);
+            }
+        });
+
+        // Subscribe to announcements changes
+        _shared_StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].subscribe('announcementsEnabled', (isEnabled) => {
+            this.updateAnnouncementButtons(isEnabled);
+            // Notify current module if it handles announcements
+            if (this.currentModule && this.currentModule.setAnnouncementsEnabled) {
+                this.currentModule.setAnnouncementsEnabled(isEnabled);
             }
         });
     }
@@ -134,8 +152,8 @@ async initializeStateManager() {
         
         if (mobileToggle) {
             mobileToggle.addEventListener('click', () => {
-                const currentState = _shared_StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].getState('mobileMenuOpen');
-                _shared_StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].setState({ mobileMenuOpen: !currentState });
+                const currentState = _shared_StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].getState('mobileMenuOpen');
+                _shared_StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].setState({ mobileMenuOpen: !currentState });
             });
         }
 
@@ -251,7 +269,7 @@ async initializeStateManager() {
             this.currentModule = this.loadedModules.get(page);
             
             // Set the current view module for the view manager
-            _shared_ViewManager_js__WEBPACK_IMPORTED_MODULE_1__["default"].setCurrentViewModule(this.currentModule);
+            _shared_ViewManager_mjs__WEBPACK_IMPORTED_MODULE_1__["default"].setCurrentViewModule(this.currentModule);
             
             // Apply current state to the module
             this.applyCurrentStateToModule();
@@ -259,17 +277,21 @@ async initializeStateManager() {
         }
 
         let ModuleClass;
+        let ActivityClass; 
         
     // Dynamic import based on page - fix the paths
     switch(page) {
         case 'maps':
-            const mapsModule = await __webpack_require__.e(/*! import() */ "src_app_modules_maps_js").then(__webpack_require__.bind(__webpack_require__, /*! ./modules/maps.js */ "./src/app/modules/maps.js")); // Fixed path
-            ModuleClass = mapsModule.MapsModule;
+            console.log('[ModuleLoader] dynamic import maps module');
+            // Dynamically import the maps module (enables code-splitting again)
+            ({ MapsModule: ModuleClass } = await __webpack_require__.e(/*! import() */ "src_app_modules_maps_mjs").then(__webpack_require__.bind(__webpack_require__, /*! ./modules/maps.mjs */ "./src/app/modules/maps.mjs")));
             break;
         case 'activity':
             // For now, create a placeholder until activity module exists
-            this.showPlaceholderPage('activity');
-            return;
+            //this.showPlaceholderPage('activity');
+            //return;
+            ({ ActivityModule: ModuleClass } = await __webpack_require__.e(/*! import() */ "src_app_modules_activity_mjs").then(__webpack_require__.bind(__webpack_require__, /*! ./modules/activity.mjs */ "./src/app/modules/activity.mjs")));
+            break;
         case 'history':
             this.showPlaceholderPage('history');
             return;
@@ -288,7 +310,7 @@ async initializeStateManager() {
         await moduleInstance.initialize();
         
         // Set the current view module for the view manager
-        _shared_ViewManager_js__WEBPACK_IMPORTED_MODULE_1__["default"].setCurrentViewModule(moduleInstance);
+        _shared_ViewManager_mjs__WEBPACK_IMPORTED_MODULE_1__["default"].setCurrentViewModule(moduleInstance);
         
         // Cache the module
         this.loadedModules.set(page, moduleInstance);
@@ -303,13 +325,13 @@ async initializeStateManager() {
         if (!this.currentModule) return;
         
         // Apply current view mode
-        const viewMode = _shared_StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].getState('viewMode');
+        const viewMode = _shared_StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].getState('viewMode');
         if (viewMode && this.currentModule.setViewMode) {
             this.currentModule.setViewMode(viewMode);
         }
         
         // Apply current map mode
-        const mapMode = _shared_StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].getState('mapMode');
+        const mapMode = _shared_StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].getState('mapMode');
         if (mapMode && this.currentModule.setMapType) {
             this.currentModule.setMapType(mapMode);
         }
@@ -317,33 +339,20 @@ async initializeStateManager() {
 
     // Update settings button methods to use state manager
     setupSettingsButtons() {
-        // Map type buttons
-        const roadmapBtn = document.getElementById('roadmap-btn');
-        const satelliteBtn = document.getElementById('satellite-btn');
-        
-        if (roadmapBtn && satelliteBtn) {
-            roadmapBtn.addEventListener('click', () => {
-                _shared_StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].setState({ mapMode: 'roadmap' });
+        // Generic listeners for any map/view mode buttons (settings dialog + inline submenu)
+        document.querySelectorAll('[data-map-mode]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const mode = btn.getAttribute('data-map-mode');
+                _shared_StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].setState({ mapMode: mode });
             });
-            
-            satelliteBtn.addEventListener('click', () => {
-                _shared_StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].setState({ mapMode: 'satellite' });
+        });
+
+        document.querySelectorAll('[data-view-mode]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const mode = btn.getAttribute('data-view-mode');
+                _shared_StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].setState({ viewMode: mode });
             });
-        }
-        
-        // View mode buttons
-        const tileViewBtn = document.getElementById('tile-view-btn');
-        const listViewBtn = document.getElementById('list-view-btn');
-        
-        if (tileViewBtn && listViewBtn) {
-            tileViewBtn.addEventListener('click', () => {
-                _shared_StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].setState({ viewMode: 'tiles' });
-            });
-            
-            listViewBtn.addEventListener('click', () => {
-                _shared_StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].setState({ viewMode: 'list' });
-            });
-        }
+        });
         
         // Announcements toggle
         const announcementsBtn = document.getElementById('toggle-announcements');
@@ -571,39 +580,57 @@ async initializeStateManager() {
   
     
     setMapType(type) {
-        _shared_StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].setState({ mapMode: type });
+        _shared_StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].setState({ mapMode: type });
     }
     
     setViewMode(mode) {
-        _shared_StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].setState({ viewMode: mode });
+        _shared_StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].setState({ viewMode: mode });
     }
     
     toggleAnnouncements() {
-        // Delegate to current module if it handles announcements
-        if (this.currentModule && this.currentModule.toggleAnnouncements) {
-            this.currentModule.toggleAnnouncements();
-        }
+        const currentState = _shared_StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].getState('announcementsEnabled');
+        _shared_StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].setState({ announcementsEnabled: !currentState });
     }
     
     updateMapTypeButtons(activeType = null) {
-        const currentType = activeType || _shared_StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].getState('mapMode');
-        const roadmapBtn = document.getElementById('roadmap-btn');
-        const satelliteBtn = document.getElementById('satellite-btn');
-        
-        if (roadmapBtn && satelliteBtn) {
-            roadmapBtn.classList.toggle('active', currentType === 'roadmap');
-            satelliteBtn.classList.toggle('active', currentType === 'satellite');
-        }
+        const currentType = activeType || _shared_StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].getState('mapMode');
+        document.querySelectorAll('[data-map-mode]').forEach(btn => {
+            const mode = btn.getAttribute('data-map-mode');
+            btn.classList.toggle('active', mode === currentType);
+        });
     }
     
     updateViewModeButtons(activeMode = null) {
-        const currentMode = activeMode || _shared_StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].getState('viewMode');
-        const tileViewBtn = document.getElementById('tile-view-btn');
-        const listViewBtn = document.getElementById('list-view-btn');
+        const currentMode = activeMode || _shared_StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].getState('viewMode');
+        document.querySelectorAll('[data-view-mode]').forEach(btn => {
+            const mode = btn.getAttribute('data-view-mode');
+            btn.classList.toggle('active', mode === currentMode);
+        });
+    }
+    
+    updateAnnouncementButtons(isEnabled = null) {
+        const enabled = isEnabled !== null ? isEnabled : _shared_StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].getState('announcementsEnabled');
         
-        if (tileViewBtn && listViewBtn) {
-            tileViewBtn.classList.toggle('active', currentMode === 'tiles');
-            listViewBtn.classList.toggle('active', currentMode === 'list');
+        // Update desktop toggle
+        const desktopToggle = document.getElementById('toggle-announcements');
+        const desktopLed = document.getElementById('announcements-led');
+        
+        if (desktopToggle) {
+            desktopToggle.classList.toggle('active', enabled);
+        }
+        if (desktopLed) {
+            desktopLed.classList.toggle('active', enabled);
+        }
+        
+        // Update mobile toggle
+        const mobileToggle = document.getElementById('mobile-toggle-announcements');
+        const mobileLed = document.getElementById('mobile-announcements-led');
+        
+        if (mobileToggle) {
+            mobileToggle.classList.toggle('active', enabled);
+        }
+        if (mobileLed) {
+            mobileLed.classList.toggle('active', enabled);
         }
     }
 
@@ -614,11 +641,18 @@ async initializeStateManager() {
         }
     }
 }
+//End of RiverboatApp class
 
-// Initialize the app when the DOM is loaded
-document.addEventListener('DOMContentLoaded', async () => {
+
+
+// If Google Maps is already loaded (e.g., cached), initialize immediately
+if (window.google && window.google.maps) {
     window.app = new RiverboatApp();
-});
+} else {
+    window.initMap = function() {
+        window.app = new RiverboatApp();
+    };
+}
 
 // Cleanup on page unload
 window.addEventListener('beforeunload', () => {
@@ -632,11 +666,11 @@ window.RiverboatApp = RiverboatApp;
 
 /***/ }),
 
-/***/ "./src/shared/StateManager.js":
-/*!************************************!*\
-  !*** ./src/shared/StateManager.js ***!
-  \************************************/
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+/***/ "./src/shared/StateManager.mjs":
+/*!*************************************!*\
+  !*** ./src/shared/StateManager.mjs ***!
+  \*************************************/
+/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
 
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
@@ -800,18 +834,18 @@ const stateManager = new StateManager();
 
 /***/ }),
 
-/***/ "./src/shared/ViewManager.js":
-/*!***********************************!*\
-  !*** ./src/shared/ViewManager.js ***!
-  \***********************************/
-/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+/***/ "./src/shared/ViewManager.mjs":
+/*!************************************!*\
+  !*** ./src/shared/ViewManager.mjs ***!
+  \************************************/
+/***/ ((__unused_webpack___webpack_module__, __webpack_exports__, __webpack_require__) => {
 
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   "default": () => (__WEBPACK_DEFAULT_EXPORT__),
 /* harmony export */   viewManager: () => (/* binding */ viewManager)
 /* harmony export */ });
-/* harmony import */ var _StateManager_js__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./StateManager.js */ "./src/shared/StateManager.js");
+/* harmony import */ var _StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./StateManager.mjs */ "./src/shared/StateManager.mjs");
 
 
 class ViewManager {
@@ -838,44 +872,44 @@ class ViewManager {
             if (e.target.matches('[data-view-mode]')) {
                 e.preventDefault();
                 const mode = e.target.dataset.viewMode;
-                _StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].setState({ viewMode: mode });
+                _StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].setState({ viewMode: mode });
             }
             
             if (e.target.matches('[data-map-mode]')) {
                 e.preventDefault();
                 const mode = e.target.dataset.mapMode;
-                _StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].setState({ mapMode: mode });
+                _StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].setState({ mapMode: mode });
             }
             
             if (e.target.matches('[data-mobile-toggle]')) {
                 e.preventDefault();
-                const currentState = _StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].getState('mobileMenuOpen');
-                _StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].setState({ mobileMenuOpen: !currentState });
+                const currentState = _StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].getState('mobileMenuOpen');
+                _StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].setState({ mobileMenuOpen: !currentState });
             }
         });
     }
 
     setupStateSubscriptions() {
         // Subscribe to view mode changes
-        _StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].subscribe('viewMode', (viewMode) => {
+        _StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].subscribe('viewMode', (viewMode) => {
             this.applyViewMode();
             this.updateViewModeButtons();
         });
 
         // Subscribe to map mode changes
-        _StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].subscribe('mapMode', (mapMode) => {
+        _StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].subscribe('mapMode', (mapMode) => {
             this.applyMapMode();
             this.updateMapModeButtons();
         });
 
         // Subscribe to mobile menu changes
-        _StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].subscribe('mobileMenuOpen', (isOpen) => {
+        _StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].subscribe('mobileMenuOpen', (isOpen) => {
             this.applyMobileMenuState();
         });
     }
 
     applyViewMode() {
-        const viewMode = _StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].getState('viewMode');
+        const viewMode = _StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].getState('viewMode');
         const container = document.getElementById('vessel-display-container');
         
         if (!container) return;
@@ -887,13 +921,13 @@ class ViewManager {
         container.classList.add(`${viewMode}-view`);
         
         // If we're on the maps page, re-render the vessel display
-        if (_StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].getState('currentPage') === 'maps') {
+        if (_StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].getState('currentPage') === 'maps') {
             this.refreshVesselDisplay();
         }
     }
 
     applyMapMode() {
-        const mapMode = _StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].getState('mapMode');
+        const mapMode = _StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].getState('mapMode');
         
         // Trigger map mode change if map is available
         if (window.mapInstance && typeof window.mapInstance.setMapTypeId === 'function') {
@@ -903,7 +937,7 @@ class ViewManager {
     }
 
     applyMobileMenuState() {
-        const isOpen = _StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].getState('mobileMenuOpen');
+        const isOpen = _StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].getState('mobileMenuOpen');
         const mobileMenu = document.getElementById('mobile-menu');
         const overlay = document.getElementById('mobile-menu-overlay');
         const toggleBtn = document.querySelector('[data-mobile-toggle]');
@@ -926,7 +960,7 @@ class ViewManager {
     }
 
     updateViewModeButtons() {
-        const viewMode = _StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].getState('viewMode');
+        const viewMode = _StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].getState('viewMode');
         
         document.querySelectorAll('[data-view-mode]').forEach(btn => {
             const btnMode = btn.dataset.viewMode;
@@ -935,7 +969,7 @@ class ViewManager {
     }
 
     updateMapModeButtons() {
-        const mapMode = _StateManager_js__WEBPACK_IMPORTED_MODULE_0__["default"].getState('mapMode');
+        const mapMode = _StateManager_mjs__WEBPACK_IMPORTED_MODULE_0__["default"].getState('mapMode');
         
         document.querySelectorAll('[data-map-mode]').forEach(btn => {
             const btnMode = btn.dataset.mapMode;
@@ -960,279 +994,215 @@ const viewManager = new ViewManager();
 
 /***/ })
 
-/******/ 	});
+/******/ });
 /************************************************************************/
-/******/ 	// The module cache
-/******/ 	var __webpack_module_cache__ = {};
-/******/ 	
-/******/ 	// The require function
-/******/ 	function __webpack_require__(moduleId) {
-/******/ 		// Check if module is in cache
-/******/ 		var cachedModule = __webpack_module_cache__[moduleId];
-/******/ 		if (cachedModule !== undefined) {
-/******/ 			return cachedModule.exports;
+/******/ // The module cache
+/******/ var __webpack_module_cache__ = {};
+/******/ 
+/******/ // The require function
+/******/ function __webpack_require__(moduleId) {
+/******/ 	// Check if module is in cache
+/******/ 	var cachedModule = __webpack_module_cache__[moduleId];
+/******/ 	if (cachedModule !== undefined) {
+/******/ 		return cachedModule.exports;
+/******/ 	}
+/******/ 	// Create a new module (and put it into the cache)
+/******/ 	var module = __webpack_module_cache__[moduleId] = {
+/******/ 		// no module.id needed
+/******/ 		// no module.loaded needed
+/******/ 		exports: {}
+/******/ 	};
+/******/ 
+/******/ 	// Execute the module function
+/******/ 	__webpack_modules__[moduleId](module, module.exports, __webpack_require__);
+/******/ 
+/******/ 	// Return the exports of the module
+/******/ 	return module.exports;
+/******/ }
+/******/ 
+/******/ // expose the modules object (__webpack_modules__)
+/******/ __webpack_require__.m = __webpack_modules__;
+/******/ 
+/************************************************************************/
+/******/ /* webpack/runtime/chunk loaded */
+/******/ (() => {
+/******/ 	var deferred = [];
+/******/ 	__webpack_require__.O = (result, chunkIds, fn, priority) => {
+/******/ 		if(chunkIds) {
+/******/ 			priority = priority || 0;
+/******/ 			for(var i = deferred.length; i > 0 && deferred[i - 1][2] > priority; i--) deferred[i] = deferred[i - 1];
+/******/ 			deferred[i] = [chunkIds, fn, priority];
+/******/ 			return;
 /******/ 		}
-/******/ 		// Create a new module (and put it into the cache)
-/******/ 		var module = __webpack_module_cache__[moduleId] = {
-/******/ 			// no module.id needed
-/******/ 			// no module.loaded needed
-/******/ 			exports: {}
-/******/ 		};
+/******/ 		var notFulfilled = Infinity;
+/******/ 		for (var i = 0; i < deferred.length; i++) {
+/******/ 			var [chunkIds, fn, priority] = deferred[i];
+/******/ 			var fulfilled = true;
+/******/ 			for (var j = 0; j < chunkIds.length; j++) {
+/******/ 				if ((priority & 1 === 0 || notFulfilled >= priority) && Object.keys(__webpack_require__.O).every((key) => (__webpack_require__.O[key](chunkIds[j])))) {
+/******/ 					chunkIds.splice(j--, 1);
+/******/ 				} else {
+/******/ 					fulfilled = false;
+/******/ 					if(priority < notFulfilled) notFulfilled = priority;
+/******/ 				}
+/******/ 			}
+/******/ 			if(fulfilled) {
+/******/ 				deferred.splice(i--, 1)
+/******/ 				var r = fn();
+/******/ 				if (r !== undefined) result = r;
+/******/ 			}
+/******/ 		}
+/******/ 		return result;
+/******/ 	};
+/******/ })();
+/******/ 
+/******/ /* webpack/runtime/define property getters */
+/******/ (() => {
+/******/ 	// define getter functions for harmony exports
+/******/ 	__webpack_require__.d = (exports, definition) => {
+/******/ 		for(var key in definition) {
+/******/ 			if(__webpack_require__.o(definition, key) && !__webpack_require__.o(exports, key)) {
+/******/ 				Object.defineProperty(exports, key, { enumerable: true, get: definition[key] });
+/******/ 			}
+/******/ 		}
+/******/ 	};
+/******/ })();
+/******/ 
+/******/ /* webpack/runtime/ensure chunk */
+/******/ (() => {
+/******/ 	__webpack_require__.f = {};
+/******/ 	// This file contains only the entry chunk.
+/******/ 	// The chunk loading function for additional chunks
+/******/ 	__webpack_require__.e = (chunkId) => {
+/******/ 		return Promise.all(Object.keys(__webpack_require__.f).reduce((promises, key) => {
+/******/ 			__webpack_require__.f[key](chunkId, promises);
+/******/ 			return promises;
+/******/ 		}, []));
+/******/ 	};
+/******/ })();
+/******/ 
+/******/ /* webpack/runtime/get javascript chunk filename */
+/******/ (() => {
+/******/ 	// This function allow to reference async chunks
+/******/ 	__webpack_require__.u = (chunkId) => {
+/******/ 		// return url for filenames based on template
+/******/ 		return "js/chunks/" + chunkId + "." + {"src_app_modules_maps_mjs":"f8da46a4c15a1a8ab9ad","src_app_modules_activity_mjs":"960f8b61446629049586"}[chunkId] + ".mjs";
+/******/ 	};
+/******/ })();
+/******/ 
+/******/ /* webpack/runtime/global */
+/******/ (() => {
+/******/ 	__webpack_require__.g = (function() {
+/******/ 		if (typeof globalThis === 'object') return globalThis;
+/******/ 		try {
+/******/ 			return this || new Function('return this')();
+/******/ 		} catch (e) {
+/******/ 			if (typeof window === 'object') return window;
+/******/ 		}
+/******/ 	})();
+/******/ })();
+/******/ 
+/******/ /* webpack/runtime/hasOwnProperty shorthand */
+/******/ (() => {
+/******/ 	__webpack_require__.o = (obj, prop) => (Object.prototype.hasOwnProperty.call(obj, prop))
+/******/ })();
+/******/ 
+/******/ /* webpack/runtime/make namespace object */
+/******/ (() => {
+/******/ 	// define __esModule on exports
+/******/ 	__webpack_require__.r = (exports) => {
+/******/ 		if(typeof Symbol !== 'undefined' && Symbol.toStringTag) {
+/******/ 			Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
+/******/ 		}
+/******/ 		Object.defineProperty(exports, '__esModule', { value: true });
+/******/ 	};
+/******/ })();
+/******/ 
+/******/ /* webpack/runtime/publicPath */
+/******/ (() => {
+/******/ 	__webpack_require__.p = "/";
+/******/ })();
+/******/ 
+/******/ /* webpack/runtime/export webpack runtime */
+/******/ var __webpack_require_temp__ = __webpack_require__;
+/******/ export { __webpack_require_temp__ as __webpack_require__ };
+/******/ 
+/******/ /* webpack/runtime/import chunk loading */
+/******/ (() => {
+/******/ 	// no baseURI
 /******/ 	
-/******/ 		// Execute the module function
-/******/ 		__webpack_modules__[moduleId](module, module.exports, __webpack_require__);
+/******/ 	// object to store loaded and loading chunks
+/******/ 	// undefined = chunk not loaded, null = chunk preloaded/prefetched
+/******/ 	// [resolve, Promise] = chunk loading, 0 = chunk loaded
+/******/ 	var installedChunks = {
+/******/ 		"app/index": 0
+/******/ 	};
 /******/ 	
-/******/ 		// Return the exports of the module
-/******/ 		return module.exports;
+/******/ 	var installChunk = (data) => {
+/******/ 		var {__webpack_esm_ids__, __webpack_esm_modules__, __webpack_esm_runtime__} = data;
+/******/ 		// add "modules" to the modules object,
+/******/ 		// then flag all "ids" as loaded and fire callback
+/******/ 		var moduleId, chunkId, i = 0;
+/******/ 		for(moduleId in __webpack_esm_modules__) {
+/******/ 			if(__webpack_require__.o(__webpack_esm_modules__, moduleId)) {
+/******/ 				__webpack_require__.m[moduleId] = __webpack_esm_modules__[moduleId];
+/******/ 			}
+/******/ 		}
+/******/ 		if(__webpack_esm_runtime__) __webpack_esm_runtime__(__webpack_require__);
+/******/ 		for(;i < __webpack_esm_ids__.length; i++) {
+/******/ 			chunkId = __webpack_esm_ids__[i];
+/******/ 			if(__webpack_require__.o(installedChunks, chunkId) && installedChunks[chunkId]) {
+/******/ 				installedChunks[chunkId][0]();
+/******/ 			}
+/******/ 			installedChunks[__webpack_esm_ids__[i]] = 0;
+/******/ 		}
+/******/ 		__webpack_require__.O();
 /******/ 	}
 /******/ 	
-/******/ 	// expose the modules object (__webpack_modules__)
-/******/ 	__webpack_require__.m = __webpack_modules__;
+/******/ 	__webpack_require__.f.j = (chunkId, promises) => {
+/******/ 			// import() chunk loading for javascript
+/******/ 			var installedChunkData = __webpack_require__.o(installedChunks, chunkId) ? installedChunks[chunkId] : undefined;
+/******/ 			if(installedChunkData !== 0) { // 0 means "already installed".
 /******/ 	
+/******/ 				// a Promise means "currently loading".
+/******/ 				if(installedChunkData) {
+/******/ 					promises.push(installedChunkData[1]);
+/******/ 				} else {
+/******/ 					if(true) { // all chunks have JS
+/******/ 						// setup Promise in chunk cache
+/******/ 						var promise = import(__webpack_require__.p + __webpack_require__.u(chunkId)).then(installChunk, (e) => {
+/******/ 							if(installedChunks[chunkId] !== 0) installedChunks[chunkId] = undefined;
+/******/ 							throw e;
+/******/ 						});
+/******/ 						var promise = Promise.race([promise, new Promise((resolve) => (installedChunkData = installedChunks[chunkId] = [resolve]))])
+/******/ 						promises.push(installedChunkData[1] = promise);
+/******/ 					}
+/******/ 				}
+/******/ 			}
+/******/ 	};
+/******/ 	
+/******/ 	// no prefetching
+/******/ 	
+/******/ 	// no preloaded
+/******/ 	
+/******/ 	__webpack_require__.C = installChunk;
+/******/ 	
+/******/ 	__webpack_require__.O.j = (chunkId) => (installedChunks[chunkId] === 0);
+/******/ 	// no HMR
+/******/ 	
+/******/ 	// no HMR manifest
+/******/ })();
+/******/ 
 /************************************************************************/
-/******/ 	/* webpack/runtime/chunk loaded */
-/******/ 	(() => {
-/******/ 		var deferred = [];
-/******/ 		__webpack_require__.O = (result, chunkIds, fn, priority) => {
-/******/ 			if(chunkIds) {
-/******/ 				priority = priority || 0;
-/******/ 				for(var i = deferred.length; i > 0 && deferred[i - 1][2] > priority; i--) deferred[i] = deferred[i - 1];
-/******/ 				deferred[i] = [chunkIds, fn, priority];
-/******/ 				return;
-/******/ 			}
-/******/ 			var notFulfilled = Infinity;
-/******/ 			for (var i = 0; i < deferred.length; i++) {
-/******/ 				var [chunkIds, fn, priority] = deferred[i];
-/******/ 				var fulfilled = true;
-/******/ 				for (var j = 0; j < chunkIds.length; j++) {
-/******/ 					if ((priority & 1 === 0 || notFulfilled >= priority) && Object.keys(__webpack_require__.O).every((key) => (__webpack_require__.O[key](chunkIds[j])))) {
-/******/ 						chunkIds.splice(j--, 1);
-/******/ 					} else {
-/******/ 						fulfilled = false;
-/******/ 						if(priority < notFulfilled) notFulfilled = priority;
-/******/ 					}
-/******/ 				}
-/******/ 				if(fulfilled) {
-/******/ 					deferred.splice(i--, 1)
-/******/ 					var r = fn();
-/******/ 					if (r !== undefined) result = r;
-/******/ 				}
-/******/ 			}
-/******/ 			return result;
-/******/ 		};
-/******/ 	})();
-/******/ 	
-/******/ 	/* webpack/runtime/define property getters */
-/******/ 	(() => {
-/******/ 		// define getter functions for harmony exports
-/******/ 		__webpack_require__.d = (exports, definition) => {
-/******/ 			for(var key in definition) {
-/******/ 				if(__webpack_require__.o(definition, key) && !__webpack_require__.o(exports, key)) {
-/******/ 					Object.defineProperty(exports, key, { enumerable: true, get: definition[key] });
-/******/ 				}
-/******/ 			}
-/******/ 		};
-/******/ 	})();
-/******/ 	
-/******/ 	/* webpack/runtime/ensure chunk */
-/******/ 	(() => {
-/******/ 		__webpack_require__.f = {};
-/******/ 		// This file contains only the entry chunk.
-/******/ 		// The chunk loading function for additional chunks
-/******/ 		__webpack_require__.e = (chunkId) => {
-/******/ 			return Promise.all(Object.keys(__webpack_require__.f).reduce((promises, key) => {
-/******/ 				__webpack_require__.f[key](chunkId, promises);
-/******/ 				return promises;
-/******/ 			}, []));
-/******/ 		};
-/******/ 	})();
-/******/ 	
-/******/ 	/* webpack/runtime/get javascript chunk filename */
-/******/ 	(() => {
-/******/ 		// This function allow to reference async chunks
-/******/ 		__webpack_require__.u = (chunkId) => {
-/******/ 			// return url for filenames based on template
-/******/ 			return "js/chunks/" + chunkId + "." + "4d3b2867dd91b76483b3" + ".js";
-/******/ 		};
-/******/ 	})();
-/******/ 	
-/******/ 	/* webpack/runtime/global */
-/******/ 	(() => {
-/******/ 		__webpack_require__.g = (function() {
-/******/ 			if (typeof globalThis === 'object') return globalThis;
-/******/ 			try {
-/******/ 				return this || new Function('return this')();
-/******/ 			} catch (e) {
-/******/ 				if (typeof window === 'object') return window;
-/******/ 			}
-/******/ 		})();
-/******/ 	})();
-/******/ 	
-/******/ 	/* webpack/runtime/hasOwnProperty shorthand */
-/******/ 	(() => {
-/******/ 		__webpack_require__.o = (obj, prop) => (Object.prototype.hasOwnProperty.call(obj, prop))
-/******/ 	})();
-/******/ 	
-/******/ 	/* webpack/runtime/load script */
-/******/ 	(() => {
-/******/ 		var inProgress = {};
-/******/ 		var dataWebpackPrefix = "mdm-rbt-dash:";
-/******/ 		// loadScript function to load a script via script tag
-/******/ 		__webpack_require__.l = (url, done, key, chunkId) => {
-/******/ 			if(inProgress[url]) { inProgress[url].push(done); return; }
-/******/ 			var script, needAttach;
-/******/ 			if(key !== undefined) {
-/******/ 				var scripts = document.getElementsByTagName("script");
-/******/ 				for(var i = 0; i < scripts.length; i++) {
-/******/ 					var s = scripts[i];
-/******/ 					if(s.getAttribute("src") == url || s.getAttribute("data-webpack") == dataWebpackPrefix + key) { script = s; break; }
-/******/ 				}
-/******/ 			}
-/******/ 			if(!script) {
-/******/ 				needAttach = true;
-/******/ 				script = document.createElement('script');
-/******/ 		
-/******/ 				script.charset = 'utf-8';
-/******/ 				script.timeout = 120;
-/******/ 				if (__webpack_require__.nc) {
-/******/ 					script.setAttribute("nonce", __webpack_require__.nc);
-/******/ 				}
-/******/ 				script.setAttribute("data-webpack", dataWebpackPrefix + key);
-/******/ 		
-/******/ 				script.src = url;
-/******/ 			}
-/******/ 			inProgress[url] = [done];
-/******/ 			var onScriptComplete = (prev, event) => {
-/******/ 				// avoid mem leaks in IE.
-/******/ 				script.onerror = script.onload = null;
-/******/ 				clearTimeout(timeout);
-/******/ 				var doneFns = inProgress[url];
-/******/ 				delete inProgress[url];
-/******/ 				script.parentNode && script.parentNode.removeChild(script);
-/******/ 				doneFns && doneFns.forEach((fn) => (fn(event)));
-/******/ 				if(prev) return prev(event);
-/******/ 			}
-/******/ 			var timeout = setTimeout(onScriptComplete.bind(null, undefined, { type: 'timeout', target: script }), 120000);
-/******/ 			script.onerror = onScriptComplete.bind(null, script.onerror);
-/******/ 			script.onload = onScriptComplete.bind(null, script.onload);
-/******/ 			needAttach && document.head.appendChild(script);
-/******/ 		};
-/******/ 	})();
-/******/ 	
-/******/ 	/* webpack/runtime/make namespace object */
-/******/ 	(() => {
-/******/ 		// define __esModule on exports
-/******/ 		__webpack_require__.r = (exports) => {
-/******/ 			if(typeof Symbol !== 'undefined' && Symbol.toStringTag) {
-/******/ 				Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
-/******/ 			}
-/******/ 			Object.defineProperty(exports, '__esModule', { value: true });
-/******/ 		};
-/******/ 	})();
-/******/ 	
-/******/ 	/* webpack/runtime/publicPath */
-/******/ 	(() => {
-/******/ 		__webpack_require__.p = "/";
-/******/ 	})();
-/******/ 	
-/******/ 	/* webpack/runtime/jsonp chunk loading */
-/******/ 	(() => {
-/******/ 		// no baseURI
-/******/ 		
-/******/ 		// object to store loaded and loading chunks
-/******/ 		// undefined = chunk not loaded, null = chunk preloaded/prefetched
-/******/ 		// [resolve, reject, Promise] = chunk loading, 0 = chunk loaded
-/******/ 		var installedChunks = {
-/******/ 			"app/index": 0
-/******/ 		};
-/******/ 		
-/******/ 		__webpack_require__.f.j = (chunkId, promises) => {
-/******/ 				// JSONP chunk loading for javascript
-/******/ 				var installedChunkData = __webpack_require__.o(installedChunks, chunkId) ? installedChunks[chunkId] : undefined;
-/******/ 				if(installedChunkData !== 0) { // 0 means "already installed".
-/******/ 		
-/******/ 					// a Promise means "currently loading".
-/******/ 					if(installedChunkData) {
-/******/ 						promises.push(installedChunkData[2]);
-/******/ 					} else {
-/******/ 						if(true) { // all chunks have JS
-/******/ 							// setup Promise in chunk cache
-/******/ 							var promise = new Promise((resolve, reject) => (installedChunkData = installedChunks[chunkId] = [resolve, reject]));
-/******/ 							promises.push(installedChunkData[2] = promise);
-/******/ 		
-/******/ 							// start chunk loading
-/******/ 							var url = __webpack_require__.p + __webpack_require__.u(chunkId);
-/******/ 							// create error before stack unwound to get useful stacktrace later
-/******/ 							var error = new Error();
-/******/ 							var loadingEnded = (event) => {
-/******/ 								if(__webpack_require__.o(installedChunks, chunkId)) {
-/******/ 									installedChunkData = installedChunks[chunkId];
-/******/ 									if(installedChunkData !== 0) installedChunks[chunkId] = undefined;
-/******/ 									if(installedChunkData) {
-/******/ 										var errorType = event && (event.type === 'load' ? 'missing' : event.type);
-/******/ 										var realSrc = event && event.target && event.target.src;
-/******/ 										error.message = 'Loading chunk ' + chunkId + ' failed.\n(' + errorType + ': ' + realSrc + ')';
-/******/ 										error.name = 'ChunkLoadError';
-/******/ 										error.type = errorType;
-/******/ 										error.request = realSrc;
-/******/ 										installedChunkData[1](error);
-/******/ 									}
-/******/ 								}
-/******/ 							};
-/******/ 							__webpack_require__.l(url, loadingEnded, "chunk-" + chunkId, chunkId);
-/******/ 						}
-/******/ 					}
-/******/ 				}
-/******/ 		};
-/******/ 		
-/******/ 		// no prefetching
-/******/ 		
-/******/ 		// no preloaded
-/******/ 		
-/******/ 		// no HMR
-/******/ 		
-/******/ 		// no HMR manifest
-/******/ 		
-/******/ 		__webpack_require__.O.j = (chunkId) => (installedChunks[chunkId] === 0);
-/******/ 		
-/******/ 		// install a JSONP callback for chunk loading
-/******/ 		var webpackJsonpCallback = (parentChunkLoadingFunction, data) => {
-/******/ 			var [chunkIds, moreModules, runtime] = data;
-/******/ 			// add "moreModules" to the modules object,
-/******/ 			// then flag all "chunkIds" as loaded and fire callback
-/******/ 			var moduleId, chunkId, i = 0;
-/******/ 			if(chunkIds.some((id) => (installedChunks[id] !== 0))) {
-/******/ 				for(moduleId in moreModules) {
-/******/ 					if(__webpack_require__.o(moreModules, moduleId)) {
-/******/ 						__webpack_require__.m[moduleId] = moreModules[moduleId];
-/******/ 					}
-/******/ 				}
-/******/ 				if(runtime) var result = runtime(__webpack_require__);
-/******/ 			}
-/******/ 			if(parentChunkLoadingFunction) parentChunkLoadingFunction(data);
-/******/ 			for(;i < chunkIds.length; i++) {
-/******/ 				chunkId = chunkIds[i];
-/******/ 				if(__webpack_require__.o(installedChunks, chunkId) && installedChunks[chunkId]) {
-/******/ 					installedChunks[chunkId][0]();
-/******/ 				}
-/******/ 				installedChunks[chunkId] = 0;
-/******/ 			}
-/******/ 			return __webpack_require__.O(result);
-/******/ 		}
-/******/ 		
-/******/ 		var chunkLoadingGlobal = self["webpackChunkmdm_rbt_dash"] = self["webpackChunkmdm_rbt_dash"] || [];
-/******/ 		chunkLoadingGlobal.forEach(webpackJsonpCallback.bind(null, 0));
-/******/ 		chunkLoadingGlobal.push = webpackJsonpCallback.bind(null, chunkLoadingGlobal.push.bind(chunkLoadingGlobal));
-/******/ 	})();
-/******/ 	
-/************************************************************************/
-/******/ 	
-/******/ 	// startup
-/******/ 	// Load entry module and return exports
-/******/ 	// This entry module depends on other loaded chunks and execution need to be delayed
-/******/ 	var __webpack_exports__ = __webpack_require__.O(undefined, ["vendors-node_modules_firebase_firestore_dist_esm_index_esm_js"], () => (__webpack_require__("./src/app/index.js")))
-/******/ 	__webpack_exports__ = __webpack_require__.O(__webpack_exports__);
-/******/ 	
-/******/ })()
-;
-//# sourceMappingURL=index.js.map
+/******/ 
+/******/ import * as __webpack_chunk_1__ from "../vendors-node_modules_firebase_firestore_dist_esm_index_esm_js.mjs";
+/******/ __webpack_require__.C(__webpack_chunk_1__);
+/******/ 
+/******/ // startup
+/******/ // Load entry module and return exports
+/******/ // This entry module depends on other loaded chunks and execution need to be delayed
+/******/ var __webpack_exports__ = __webpack_require__.O(undefined, ["vendors-node_modules_firebase_firestore_dist_esm_index_esm_js"], () => (__webpack_require__("./src/app/index.mjs")))
+/******/ __webpack_exports__ = __webpack_require__.O(__webpack_exports__);
+/******/ 
+
+//# sourceMappingURL=index.mjs.map

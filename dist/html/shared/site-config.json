@@ -1,6 +1,8 @@
 {
   "fetchLiveScanUrl": "https://mongorest.riverboattracker.com/live/json",
-  "lab": "_ABCDEFGHIJKLMNOPQRSTUVWXYZ*#@&~1234567890abcdefghijklmnopqrstuvwxyz",  
+  "lab": "_ABCDEFGHIJKLMNOPQRSTUVWXYZ*#@&~1234567890abcdefghijklmnopqrstuvwxyz",
+  "fetchPassagelogsUrl": "https://mongorest.riverboattracker.com/passagelogs/month/",
+  "logoUrl": "https://storage.googleapis.com/www.clintonrivertraffic.com/images/logo-towboat2.png",
   "sites":{
     "qc": {
       "siteID": "qc",
@@ -19,6 +21,8 @@
       "mapZoomLevel": 15,
       "privateMode": false,
       "siteMile": 486,
+      "sitePassagePoint": "m440",
+      "sitePassagePointName": "Mile Marker 440",
       "siteName": "Quad Cities",
       "zoom": 0,
       "promoSources": [
@@ -107,7 +111,9 @@
         "lng": -90.184084
       },
       "showVideo": true,
-      "siteName": "Regional View"
+      "siteName": "Regional View",
+      "sitePassagePoint": "m497",
+      "sitePassagePointName": "Mile Marker 497"
     },
 
     "clinton": {
@@ -144,6 +150,8 @@
       "siteID": "clinton",
       "siteMile": 519,
       "siteName": "Clinton, IA",
+      "sitePassagePoint": "delta",
+      "sitePassagePointName": "3 Miles Below Clinton Drawbridge",
       "vesselsInRange": [
         "None"
       ],

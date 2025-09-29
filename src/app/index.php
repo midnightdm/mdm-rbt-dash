@@ -14,6 +14,13 @@ $siteID = !empty($parts[0]) ? $parts[0] : null;
 $range = !empty($parts[1]) ? intval($parts[1]) : 20;
 $page = !empty($parts[2]) ? $parts[2] : 'maps';
 
+// Guard: If the request path looks like an asset path accidentally routed through /app
+// Example: /app/js/app/index.js causes siteID=js, page=index.js
+if ($siteID === 'js' && ($page === 'index.js' || $page === 'index.php')) {
+    header('Location: /app');
+    exit; // Prevent rendering full app with broken context
+}
+
 $host = $_SERVER['HTTP_HOST'];
 
 switch (true) {
@@ -59,9 +66,12 @@ $json = json_encode($obj);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <base href="/">
     <title><?= $title ?> Interactive</title>
     <link rel="stylesheet" href="/css/app.css">
     <link rel="stylesheet" href="/css/map.css">
+    <link rel="stylesheet" href="/css/activity.css">
+    <link rel="stylesheet" href="/css/highway-mile-marker.css">
     <link rel="stylesheet" href="/css/mapsmobile.css">
 
     <!-- Replace FontAwesome JS with CSS version -->
@@ -162,24 +172,24 @@ $json = json_encode($obj);
                 <div class="setting-group">
                     <label>Map Type:</label>
                     <div class="setting-buttons">
-                        <button id="roadmap-btn" class="setting-btn active" data-map-type="roadmap">Roadmap</button>
-                        <button id="satellite-btn" class="setting-btn" data-map-type="satellite">Satellite</button>
+                        <button id="settings-roadmap-btn" class="setting-btn active" data-map-mode="roadmap">Roadmap</button>
+                        <button id="settings-satellite-btn" class="setting-btn" data-map-mode="satellite">Satellite</button>
                     </div>
                 </div>
                 
                 <div class="setting-group">
                     <label>View Mode:</label>
                     <div class="setting-buttons">
-                        <button id="tile-view-btn" class="setting-btn active" data-view="tile">Tile</button>
-                        <button id="list-view-btn" class="setting-btn" data-view="list">List</button>
+                        <button id="settings-tile-view-btn" class="setting-btn active" data-view-mode="tiles">Tile</button>
+                        <button id="settings-list-view-btn" class="setting-btn" data-view-mode="list">List</button>
                     </div>
                 </div>
                 
                 <div class="setting-group">
                     <label>Audio Announcements:</label>
                     <div class="setting-buttons">
-                        <button id="toggle-announcements" class="setting-btn audio-toggle">
-                            <span id="announcements-led" class="audio-led"></span>
+                        <button id="settings-toggle-announcements" class="setting-btn audio-toggle" data-announcements-toggle>
+                            <span class="audio-led" data-announcements-led></span>
                             Announcements
                         </button>
                     </div>
@@ -196,10 +206,8 @@ $json = json_encode($obj);
             </div>
             <div class="content-area">
                 <div class="activity-filters">
-                    <button class="filter-btn active" data-filter="all">All Vessels</button>
-                    <button class="filter-btn" data-filter="passenger">Passenger</button>
-                    <button class="filter-btn" data-filter="commercial">Commercial</button>
                 </div>
+                <h1 id="activity-date-label"></h1>
                 <div class="activity-list" id="activity-list">
                     <div class="loading">Loading vessel activity...</div>
                 </div>
@@ -229,18 +237,18 @@ $json = json_encode($obj);
                     <div class="submenu-left">
                         <div class="submenu-group">
                             <label>Map Type:</label>
-                            <button id="roadmap-btn" class="submenu-btn active" data-map-type="roadmap">Roadmap</button>
-                            <button id="satellite-btn" class="submenu-btn" data-map-type="satellite">Satellite</button>
+                            <button id="roadmap-btn" class="submenu-btn active" data-map-mode="roadmap">Roadmap</button>
+                            <button id="satellite-btn" class="submenu-btn" data-map-mode="satellite">Satellite</button>
                         </div>
                         <div class="submenu-group">
                             <label>View:</label>
-                            <button id="tile-view-btn" class="submenu-btn active" data-view="tile">Tile</button>
-                            <button id="list-view-btn" class="submenu-btn" data-view="list">List</button>
+                            <button id="tile-view-btn" class="submenu-btn active" data-view-mode="tiles">Tile</button>
+                            <button id="list-view-btn" class="submenu-btn" data-view-mode="list">List</button>
                         </div>
                     </div>
                     <div class="submenu-right">
-                        <button id="toggle-announcements" class="audio-toggle">
-                            <span id="announcements-led" class="audio-led"></span>
+                        <button id="toggle-announcements" class="audio-toggle" data-announcements-toggle>
+                            <span class="audio-led" data-announcements-led></span>
                             Announcements
                         </button>
                     </div>
@@ -365,21 +373,17 @@ $json = json_encode($obj);
     <!-- Tooltip for navigation -->
     <div id="nav-tooltip" class="nav-tooltip" style="display: none;"></div>
 
-    <script type="text/javascript">
-        window.appData = <?= $json ?>;
-        console.log('App initialized with data:', window.appData);
-    </script>
-    <script>
-    // Global function for Google Maps callback compatibility
-    window.initMap = function() {
-        console.log('Google Maps API loaded via callback');
-        // Maps will be initialized when modules load
-    };
-   </script>
-   <script async defer
-    src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA6KlSt8IQBSm7TiDszs29bhKaVev-e1Tw&callback=initMap">
-   </script>  
-   <script src="/js/app/index.js" defer></script>
-    
+        <script>window.appData = <?= $json ?>;</script>
+        <script >
+        window.initMap = function() {
+            // The actual app initialization will be handled by index.js
+            // index.js will check if window.initMap is called and then create RiverboatApp
+            console.log('[Tracer] DUMMY window.initMap called from index.php')
+        };
+        </script>
+        <script async defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyA6KlSt8IQBSm7TiDszs29bhKaVev-e1Tw&callback=initMap&loading=async&v=weekly&libraries=marker"></script>
+        <?php $appJsMTime = @filemtime(__DIR__ . '/../../dist/html/js/app/index.js'); $v = $appJsMTime ?: time(); ?>
+        <script type="module" src="/js/app/index.mjs?v=<?= $v ?>" crossorigin="anonymous"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/date-fns/4.1.0/cdn.min.js"></script>
 </body>
 </html>

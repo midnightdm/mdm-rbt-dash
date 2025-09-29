@@ -34,6 +34,9 @@ export const LiveScanModel = {
     followingId: null,
     obj: null
   },
+  listStatus: {
+    popupOn: false
+  },
   promoSources: [],
   promoIsOn: false,
   labelIndex:0,
@@ -222,43 +225,136 @@ export const LiveScanModel = {
 
     if(isNew) {
       o.mapLabel = this.lab[++this.labelIndex];
-      //o.map1marker.setMap(null)
-      o.map1marker = new google.maps.Marker({
-        position: new google.maps.LatLng(43.116055, -94.679274),
-        title: o.name, 
-        label: o.mapLabel, 
-        icon: icon,
-        map: m1
-      });
-      //o.map2marker.setMap(null)
-      o.map2marker = new google.maps.Marker({
-        position: new google.maps.LatLng(43.116055, -94.679274),
-        title: o.name, 
-        label: o.mapLabel, 
-        icon: icon,
-        map: m2
-      });
-      o.map3marker = new google.maps.Marker({
-        position: new google.maps.LatLng(43.116055, -94.679274),
-        title: o.name, 
-        label: o.mapLabel, 
-        icon: icon,
-        map: m3
-      });
-      o.map1marker.setPosition(o.position)
-      o.map2marker.setPosition(o.position) 
-      o.map3marker.setPosition(o.position)
+      
+      if (google.maps.marker && google.maps.marker.AdvancedMarkerElement) {
+        // Use new AdvancedMarkerElement for all three maps
+        const createMarkerElement = () => {
+          const markerElement = document.createElement('div');
+          markerElement.innerHTML = `
+            <div style="position: relative; width: 55px; height: 55px;">
+              <div style="background: url('${icon.url}') ${-icon.origin.x}px ${-icon.origin.y}px; width: 55px; height: 55px; background-size: 330px 220px;"></div>
+              <div style="position: absolute; top: -20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.7); color: white; padding: 2px 6px; border-radius: 3px; font-size: 12px; font-weight: bold; white-space: nowrap;">
+                ${o.mapLabel}
+              </div>
+            </div>
+          `;
+          return markerElement;
+        };
+        
+        o.map1marker = new google.maps.marker.AdvancedMarkerElement({
+          position: new google.maps.LatLng(43.116055, -94.679274),
+          title: o.name,
+          content: createMarkerElement(),
+          map: m1
+        });
+        
+        o.map2marker = new google.maps.marker.AdvancedMarkerElement({
+          position: new google.maps.LatLng(43.116055, -94.679274),
+          title: o.name,
+          content: createMarkerElement(),
+          map: m2
+        });
+        
+        o.map3marker = new google.maps.marker.AdvancedMarkerElement({
+          position: new google.maps.LatLng(43.116055, -94.679274),
+          title: o.name,
+          content: createMarkerElement(),
+          map: m3
+        });
+      } else {
+        // Fallback to legacy Marker for all three maps
+        o.map1marker = new google.maps.Marker({
+          position: new google.maps.LatLng(43.116055, -94.679274),
+          title: o.name,
+          icon: {
+            url: icon.url,
+            origin: new google.maps.Point(icon.origin.x, icon.origin.y),
+            size: new google.maps.Size(icon.size.width, icon.size.height)
+          },
+          label: {
+            text: o.mapLabel,
+            color: 'white',
+            fontSize: '12px',
+            fontWeight: 'bold'
+          },
+          map: m1
+        });
+        
+        o.map2marker = new google.maps.Marker({
+          position: new google.maps.LatLng(43.116055, -94.679274),
+          title: o.name,
+          icon: {
+            url: icon.url,
+            origin: new google.maps.Point(icon.origin.x, icon.origin.y),
+            size: new google.maps.Size(icon.size.width, icon.size.height)
+          },
+          label: {
+            text: o.mapLabel,
+            color: 'white',
+            fontSize: '12px',
+            fontWeight: 'bold'
+          },
+          map: m2
+        });
+        
+        o.map3marker = new google.maps.Marker({
+          position: new google.maps.LatLng(43.116055, -94.679274),
+          title: o.name,
+          icon: {
+            url: icon.url,
+            origin: new google.maps.Point(icon.origin.x, icon.origin.y),
+            size: new google.maps.Size(icon.size.width, icon.size.height)
+          },
+          label: {
+            text: o.mapLabel,
+            color: 'white',
+            fontSize: '12px',
+            fontWeight: 'bold'
+          },
+          map: m3
+        });
+      }
+      // Update position for new markers (works for both APIs)
+      o.map1marker.position = o.position;
+      o.map2marker.position = o.position;
+      o.map3marker.position = o.position;
       o.lastMovementTS = new Date();
       o.liveLastScanTS = new Date(dat.liveLastTS*1000);
       o.lastPassageTS = new Date(parseInt(dat.liveLastTS)*1000);
      } else {
       //If this is update
-      o.map1marker.setPosition(o.position)
-      o.map2marker.setPosition(o.position)
-      o.map3marker.setPosition(o.position)
-      o.map1marker.setIcon(icon)
-      o.map2marker.setIcon(icon)
-      o.map3marker.setIcon(icon)
+      // Update position (works for both AdvancedMarkerElement and legacy Marker)
+      o.map1marker.position = o.position;
+      o.map2marker.position = o.position;
+      o.map3marker.position = o.position;
+      
+      // Update icon/content based on marker type
+      const updateMarkerIcon = (marker) => {
+        if (marker.content) {
+          // AdvancedMarkerElement - update the content
+          const markerElement = document.createElement('div');
+          markerElement.innerHTML = `
+            <div style="position: relative; width: 55px; height: 55px;">
+              <div style="background: url('${icon.url}') ${-icon.origin.x}px ${-icon.origin.y}px; width: 55px; height: 55px; background-size: 330px 220px;"></div>
+              <div style="position: absolute; top: -20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.7); color: white; padding: 2px 6px; border-radius: 3px; font-size: 12px; font-weight: bold; white-space: nowrap;">
+                ${o.mapLabel}
+              </div>
+            </div>
+          `;
+          marker.content = markerElement;
+        } else {
+          // Legacy Marker - update icon
+          marker.setIcon({
+            url: icon.url,
+            origin: new google.maps.Point(icon.origin.x, icon.origin.y),
+            size: new google.maps.Size(icon.size.width, icon.size.height)
+          });
+        }
+      };
+      
+      updateMarkerIcon(o.map1marker);
+      updateMarkerIcon(o.map2marker);
+      updateMarkerIcon(o.map3marker);
       //o.map1marker.setMap(m1)
       //o.map2marker.setMap(m2)
 
@@ -343,10 +439,18 @@ export const LiveScanModel = {
 
   toggleMarkerLabels() {
       let zoom = this.map1.getZoom()
+      const isVisible = zoom >= 12;
       console.log("map1 zoom is now", zoom)
-      //iterate over markers and call setVisible
+      //iterate over markers and handle visibility for both marker types
       for(let i=0, len=this.mileMarkerLabels1.length; i<len; i++) {
-         this.mileMarkerLabels1[i].setVisible(zoom >=12);
+         const marker = this.mileMarkerLabels1[i];
+         if (marker.setVisible) {
+           // Legacy Marker API
+           marker.setVisible(isVisible);
+         } else {
+           // AdvancedMarkerElement API
+           marker.map = isVisible ? this.map1 : null;
+         }
       }
    },
 
@@ -360,9 +464,10 @@ export const LiveScanModel = {
       {
         zoom: mapZoom, 
         center: mapCenter, 
-        mapTypeId: 'roadmap',
+        mapTypeId: 'terrain',
         disableDefaultUI: true,
-        styles: this.mapStyles
+        styles: this.mapStyles,
+        mapId: "639db763db0313abcac4f93b" // Add your dashboard Map ID here
       }
     );
     this.map2 = new google.maps.Map(
@@ -371,7 +476,8 @@ export const LiveScanModel = {
         zoom: 14, 
         center: mapCenter, 
         mapTypeId: "hybrid",
-        disableDefaultUI: true
+        disableDefaultUI: true,
+        mapId: "639db763db0313abcac4f93b" // Add your dashboard Map ID here
       }
     )
     this.map3 = new google.maps.Map(
@@ -380,8 +486,10 @@ export const LiveScanModel = {
         zoom: 14, 
         center: mapCenter, 
         mapTypeId: "hybrid",
-        disableDefaultUI: true
-      }    )
+        disableDefaultUI: true,
+        mapId: "639db763db0313abcac4f93b" // Add your dashboard Map ID here
+      }
+    )
     
     // Load shared marker configuration and create waypoint lines
     await this.loadMapMarkersConfig();
@@ -466,42 +574,126 @@ export const LiveScanModel = {
                 map: this.map3
             })
         )
-        this.mileMarkerLabels1.push(new google.maps.Marker({
+        let markerLabel1;
+        if (google.maps.marker && google.maps.marker.AdvancedMarkerElement) {
+          // Use new AdvancedMarkerElement
+          const markerElement = document.createElement('div');
+          const markerString = dat[i].id.toString();
+          markerElement.innerHTML = `
+            <div class="mile-marker-label" data-mile="${dat[i].id}">${markerString[0]}
+            ${markerString[1]}
+            ${markerString[2]}
+            </div>
+          `;
+          
+          markerLabel1 = new google.maps.marker.AdvancedMarkerElement({
             position: {lat: dat[i].latA, lng: dat[i].lngA },
             title: "Mile "+dat[i].id,
-            visible: false, 
-            label: String(dat[i].id),
+            content: markerElement,
+            map: null // Initially hidden
+          });
+        } else {
+          // Fallback to legacy Marker
+          markerLabel1 = new google.maps.Marker({
+            position: {lat: dat[i].latA, lng: dat[i].lngA },
+            title: "Mile "+dat[i].id,
             icon: {
-              url: "https://storage.googleapis.com/www.clintonrivertraffic.com/images/green.png" ,
-              labelOrigin: {x: 24, y: 15},
-              scaledSize: {width: 50, height: 50}
+              url: "https://storage.googleapis.com/www.clintonrivertraffic.com/images/green.png",
+              labelOrigin: new google.maps.Point(24, 15),
+              scaledSize: new google.maps.Size(50, 50)
             },
+            label: {
+              text: String(dat[i].id),
+              color: 'white',
+              fontSize: '12px',
+              fontWeight: 'bold'
+            },
+            visible: false,
             map: this.map1
-        }))
+          });
+        }
         
-        this.mileMarkerLabels2.push(new google.maps.Marker({
-          position: {lat: dat[i].latA, lng: dat[i].lngA },
-          title: "Mile "+dat[i].id, 
-          label: String(dat[i].id),
-          icon: {
-            url: "https://storage.googleapis.com/www.clintonrivertraffic.com/images/green.png" ,
-            labelOrigin: {x: 24, y: 15},
-            scaledSize: {width: 50, height: 50}
-          },
-          map: this.map2
-        }))
+        this.mileMarkerLabels1.push(markerLabel1)
+        
+        let markerLabel2;
+        if (google.maps.marker && google.maps.marker.AdvancedMarkerElement) {
+          // Use new AdvancedMarkerElement
+          const markerElement2 = document.createElement('div');
+          const markerString2 = dat[i].id.toString();
+          markerElement2.innerHTML = `
+            <div class="mile-marker-label" data-mile="${dat[i].id}">${markerString2[0]}
+              ${markerString2[1]}
+              ${markerString2[2]}
+            </div>
+          `;
+          
+          markerLabel2 = new google.maps.marker.AdvancedMarkerElement({
+            position: {lat: dat[i].latA, lng: dat[i].lngA },
+            title: "Mile "+dat[i].id,
+            content: markerElement2,
+            map: this.map2
+          });
+        } else {
+          // Fallback to legacy Marker
+          markerLabel2 = new google.maps.Marker({
+            position: {lat: dat[i].latA, lng: dat[i].lngA },
+            title: "Mile "+dat[i].id,
+            icon: {
+              url: "https://storage.googleapis.com/www.clintonrivertraffic.com/images/green.png",
+              labelOrigin: new google.maps.Point(24, 15),
+              scaledSize: new google.maps.Size(50, 50)
+            },
+            label: {
+              text: String(dat[i].id),
+              color: 'white',
+              fontSize: '12px',
+              fontWeight: 'bold'
+            },
+            map: this.map2
+          });
+        }
+        
+        this.mileMarkerLabels2.push(markerLabel2)
 
-        this.mileMarkerLabels3.push(new google.maps.Marker({
-          position: {lat: dat[i].latA, lng: dat[i].lngA },
-          title: "Mile "+dat[i].id, 
-          label: String(dat[i].id),
-          icon: {
-            url: "https://storage.googleapis.com/www.clintonrivertraffic.com/images/green.png" ,
-            labelOrigin: {x: 24, y: 15},
-            scaledSize: {width: 50, height: 50}
-          },
-          map: this.map3
-        }))  
+        let markerLabel3;
+        if (google.maps.marker && google.maps.marker.AdvancedMarkerElement) {
+          // Use new AdvancedMarkerElement
+          const markerElement3 = document.createElement('div');
+          const markerString3 = dat[i].id.toString();
+          markerElement3.innerHTML = `
+            <div class="mile-marker-label" data-mile="${dat[i].id}">${markerString3[0]}
+            ${markerString3[1]}
+            ${markerString3[2]}
+            </div>
+          `;
+          
+          markerLabel3 = new google.maps.marker.AdvancedMarkerElement({
+            position: {lat: dat[i].latA, lng: dat[i].lngA },
+            title: "Mile "+dat[i].id,
+            content: markerElement3,
+            map: this.map3
+          });
+        } else {
+          // Fallback to legacy Marker
+          markerLabel3 = new google.maps.Marker({
+            position: {lat: dat[i].latA, lng: dat[i].lngA },
+            title: "Mile "+dat[i].id,
+            icon: {
+              url: "https://storage.googleapis.com/www.clintonrivertraffic.com/images/green.png",
+              labelOrigin: new google.maps.Point(24, 15),
+              scaledSize: new google.maps.Size(50, 50)
+            },
+            label: {
+              text: String(dat[i].id),
+              color: 'white',
+              fontSize: '12px',
+              fontWeight: 'bold'
+            },
+            map: this.map3
+          });
+        }
+        
+        this.mileMarkerLabels3.push(markerLabel3)  
       }
       this.map1.addListener('zoom_changed', this.toggleMarkerLabels.bind(this));      
     }

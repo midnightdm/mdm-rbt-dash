@@ -1,4 +1,4 @@
-import stateManager from '../../shared/StateManager.js';
+import stateManager from '../../shared/StateManager.mjs';
 
 // src/app/modules/maps.js
 export class MapsModule {
@@ -9,7 +9,6 @@ export class MapsModule {
         this.liveScans = [];
         this.listViewScans = [];
         this.liveScanInterval = null;
-        this.announcementsEnabled = false;
         
         // Track which vessel details are currently open
         this.openDetailUnits = new Set();
@@ -59,9 +58,10 @@ export class MapsModule {
          await this.initializeGoogleMap();
          console.log('✅ MapsModule: Google Map initialized');
 
-         console.log('🗺️ MapsModule: Setting up announcements...');
-         this.setupAnnouncementsToggle();
-         console.log('✅ MapsModule: Announcements setup');
+         console.log('🗺️ MapsModule: Setting up map and view controls...');
+         this.setupMapControls();
+         this.setupViewControls();
+         console.log('✅ MapsModule: Controls setup');
 
          console.log('🗺️ MapsModule: Setting up responsive updates...');
          this.setupResponsiveUpdates();
@@ -90,8 +90,10 @@ export class MapsModule {
             // Store global config values
             this.globalConfig = {
                 fetchLiveScanUrl: siteData.fetchLiveScanUrl,
+                fetchPassagelogsUrl: siteData.fetchPassagelogsUrl,
                 lab: siteData.lab,
-                logoUrl: "https://storage.googleapis.com/www.clintonrivertraffic.com/images/logo-towboat2.png"
+                logoUrl: siteData.logoUrl ||
+                "https://storage.googleapis.com/www.clintonrivertraffic.com/images/logo-towboat2.png"
             };
             
             // Get site-specific config
@@ -181,12 +183,20 @@ export class MapsModule {
         
         const zoom = this.map1.getZoom();
         const threshold = this.mapMarkersConfig.markerSettings?.zoomThresholdForLabels || 12;
+        const isVisible = zoom >= threshold;
         
         console.log("app map zoom is now", zoom);
         
         // Toggle visibility of mile marker labels
         for (let i = 0; i < this.mileMarkerLabels.length; i++) {
-            this.mileMarkerLabels[i].setVisible(zoom >= threshold);
+            const marker = this.mileMarkerLabels[i];
+            if (marker.setVisible) {
+                // Legacy Marker API
+                marker.setVisible(isVisible);
+            } else {
+                // AdvancedMarkerElement API
+                marker.map = isVisible ? this.map1 : null;
+            }
         }
     }
 
@@ -234,7 +244,8 @@ export class MapsModule {
                 zoom: this.config.mapZoomLevel || 15,
                 center: mapCenter,
                 mapTypeId: 'roadmap',
-                disableDefaultUI: true
+                disableDefaultUI: true,
+                mapId: "639db763db0313ab8e4541c2" // Add your app Map ID here
             });
 
             this.infoWindow = new google.maps.InfoWindow();
@@ -294,19 +305,54 @@ export class MapsModule {
             
             this.mileMarkersList.push(polyline);
             
-            // Create mile marker label
-            const markerLabel = new google.maps.Marker({
-                position: {lat: marker.latA, lng: marker.lngA},
-                title: "Mile " + marker.id,
-                visible: this.map1.getZoom() >= settings.zoomThresholdForLabels,
-                label: String(marker.id),
-                icon: {
-                    url: "https://storage.googleapis.com/www.clintonrivertraffic.com/images/green.png",
-                    labelOrigin: {x: 24, y: 15},
-                    scaledSize: {width: 50, height: 50}
-                },
-                map: this.map1
-            });
+            // Create mile marker label with fallback to legacy marker
+            let markerLabel;
+            
+            if (google.maps.marker && google.maps.marker.AdvancedMarkerElement) {
+                // Use new AdvancedMarkerElement
+                const markerElement = document.createElement('div');
+                const markerString = marker.id.toString();
+                markerElement.innerHTML = `
+                    <div class="mile-marker-label" data-mile="${marker.id}">
+                        ${markerString[0]}
+                        ${markerString[1]}
+                        ${markerString[2]}
+                    </div>
+                `;
+                
+                markerLabel = new google.maps.marker.AdvancedMarkerElement({
+                    position: {lat: marker.latA, lng: marker.lngA},
+                    title: "Mile " + marker.id,
+                    content: markerElement,
+                    map: this.map1
+                });
+            } else {
+                // Fallback to legacy Marker
+                markerLabel = new google.maps.Marker({
+                    position: {lat: marker.latA, lng: marker.lngA},
+                    title: "Mile " + marker.id,
+                    icon: {
+                        url: "https://storage.googleapis.com/www.clintonrivertraffic.com/images/green.png",
+                        labelOrigin: new google.maps.Point(24, 15),
+                        scaledSize: new google.maps.Size(50, 50)
+                    },
+                    label: {
+                        text: String(marker.id),
+                        color: 'white',
+                        fontSize: '12px',
+                        fontWeight: 'bold'
+                    },
+                    map: this.map1
+                });
+            }
+            
+            // Set initial visibility based on zoom
+            const isVisible = this.map1.getZoom() >= settings.zoomThresholdForLabels;
+            if (markerLabel.setVisible) {
+                markerLabel.setVisible(isVisible);
+            } else {
+                markerLabel.setMap(isVisible ? this.map1 : null);
+            }
             
             this.mileMarkerLabels.push(markerLabel);
         }
@@ -315,9 +361,17 @@ export class MapsModule {
         this.map1.addListener('zoom_changed', () => {
             const zoom = this.map1.getZoom();
             const threshold = settings.zoomThresholdForLabels;
+            const isVisible = zoom >= threshold;
             
             for (let i = 0, len = this.mileMarkerLabels.length; i < len; i++) {
-                this.mileMarkerLabels[i].setVisible(zoom >= threshold);
+                const marker = this.mileMarkerLabels[i];
+                if (marker.setVisible) {
+                    // Legacy Marker API
+                    marker.setVisible(isVisible);
+                } else {
+                    // AdvancedMarkerElement API
+                    marker.map = isVisible ? this.map1 : null;
+                }
             }
         });
         
@@ -390,13 +444,41 @@ export class MapsModule {
 
             if (isNew) {
                 // Create new marker for new vessel (mapLabel already assigned)
-                o.map1marker = new google.maps.Marker({
-                    position: o.position,
-                    title: o.name,
-                    label: o.mapLabel,
-                    icon: icon,
-                    map: this.map1
-                });
+                if (google.maps.marker && google.maps.marker.AdvancedMarkerElement) {
+                    // Use new AdvancedMarkerElement
+                    const markerElement = document.createElement('div');
+                    markerElement.innerHTML = `
+                        <div class="vessel-marker ${o.typeIsWatched ? 'watched' : 'normal'}">
+                            <div class="vessel-icon" style="background-image: url('${icon.url}'); background-position: ${-icon.origin.x}px ${-icon.origin.y}px;"></div>
+                            <div class="vessel-label">${o.mapLabel}</div>
+                        </div>
+                    `;
+                    
+                    o.map1marker = new google.maps.marker.AdvancedMarkerElement({
+                        position: o.position,
+                        title: o.name,
+                        content: markerElement,
+                        map: this.map1
+                    });
+                } else {
+                    // Fallback to legacy Marker
+                    o.map1marker = new google.maps.Marker({
+                        position: o.position,
+                        title: o.name,
+                        icon: {
+                            url: icon.url,
+                            origin: new google.maps.Point(icon.origin.x, icon.origin.y),
+                            size: new google.maps.Size(icon.size.width, icon.size.height)
+                        },
+                        label: {
+                            text: o.mapLabel,
+                            color: 'white',
+                            fontSize: '12px',
+                            fontWeight: 'bold'
+                        },
+                        map: this.map1
+                    });
+                }
                 
                 o.lastMovementTS = new Date();
                 o.liveLastScanTS = new Date(dat.liveLastTS * 1000);
@@ -404,9 +486,31 @@ export class MapsModule {
             } else {
                 // Update existing marker (don't create new one)
                 if (o.map1marker) {
-                    o.map1marker.setPosition(o.position);
-                    o.map1marker.setIcon(icon);
-                    o.map1marker.setTitle(o.name); // Update title in case name changed
+                    // Update position (works for both AdvancedMarkerElement and legacy Marker)
+                    o.map1marker.position = o.position;
+                    
+                    // Update title
+                    o.map1marker.title = o.name;
+                    
+                    // Update icon/content based on marker type
+                    if (o.map1marker.content) {
+                        // AdvancedMarkerElement - update the content
+                        const markerElement = document.createElement('div');
+                        markerElement.innerHTML = `
+                            <div class="vessel-marker ${o.typeIsWatched ? 'watched' : 'normal'}">
+                                <div class="vessel-icon" style="background-image: url('${icon.url}'); background-position: ${-icon.origin.x}px ${-icon.origin.y}px;"></div>
+                                <div class="vessel-label">${o.mapLabel}</div>
+                            </div>
+                        `;
+                        o.map1marker.content = markerElement;
+                    } else {
+                        // Legacy Marker - update icon
+                        o.map1marker.setIcon({
+                            url: icon.url,
+                            origin: new google.maps.Point(icon.origin.x, icon.origin.y),
+                            size: new google.maps.Size(icon.size.width, icon.size.height)
+                        });
+                    }
                 }
                 
                 // Preserve movement tracking logic
@@ -663,52 +767,11 @@ export class MapsModule {
         else return [0, 0];
     }
 
-    setupAnnouncementsToggle() {
-        // Desktop announcements toggle
-        const toggleBtn = document.getElementById('toggle-announcements');
-        const led = document.getElementById('announcements-led');
-        
-        // Mobile announcements toggle
-        const mobileToggleBtn = document.getElementById('mobile-toggle-announcements');
-        const mobileLed = document.getElementById('mobile-announcements-led');
-        
-        // Handler function for both toggles
-        const handleToggle = () => {
-            this.announcementsEnabled = !this.announcementsEnabled;
-            
-            // Update desktop toggle
-            if (led) {
-                led.classList.toggle('on', this.announcementsEnabled);
-            }
-            if (toggleBtn) {
-                toggleBtn.classList.toggle('active', this.announcementsEnabled);
-            }
-            
-            // Update mobile toggle
-            if (mobileLed) {
-                mobileLed.classList.toggle('on', this.announcementsEnabled);
-            }
-            if (mobileToggleBtn) {
-                mobileToggleBtn.classList.toggle('active', this.announcementsEnabled);
-            }
-            
-            console.log('Announcements:', this.announcementsEnabled ? 'ON' : 'OFF');
-        };
-        
-        // Attach handlers to both toggles
-        if (toggleBtn) {
-            toggleBtn.addEventListener('click', handleToggle);
-        }
-        
-        if (mobileToggleBtn) {
-            mobileToggleBtn.addEventListener('click', handleToggle);
-        }
-        
-        // Setup map type controls
-        this.setupMapControls();
-        
-        // Setup view controls  
-        this.setupViewControls();
+    // Method to receive announcements state from main app
+    setAnnouncementsEnabled(enabled) {
+        // Update any module-specific announcement behavior here
+        console.log('MapsModule: Announcements', enabled ? 'enabled' : 'disabled');
+        // You can add module-specific announcement logic here if needed
     }
 
     setupMapControls() {
@@ -1670,10 +1733,10 @@ updateVesselListView() {
       }
    }
 
-   // Announcements toggle handler
+   // Announcements toggle handler - now handled by main app
    toggleAnnouncements() {
-      this.announcementsEnabled = !this.announcementsEnabled;
-      console.log('Announcements:', this.announcementsEnabled ? 'ON' : 'OFF');
+       // This is now handled centrally by the main app
+       console.log('MapsModule: Announcements toggle called (handled by main app)');
    }
 
    setViewMode(mode) {

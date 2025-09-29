@@ -1,9 +1,15 @@
-import stateManager from '../shared/StateManager.js';
-import viewManager from '../shared/ViewManager.js';
+import stateManager from '../shared/StateManager.mjs';
+import viewManager from '../shared/ViewManager.mjs';
+console.log('[Tracer] index.mjs loaded');
 
-// src/app/index.js - Core navigation and routing only
+// Lightweight boot marker (can be removed later)
+window.__APP_BUILD_INFO = { startedAt: new Date().toISOString() };
+console.log('[BOOT] app bundle start', window.__APP_BUILD_INFO.startedAt);
+
+// src/app/index.mjs - Core navigation and routing only
 class RiverboatApp {
     constructor() {
+        console.log('[Tracer] RiverboatApp constructor called');
         this.currentPage = window.appData?.currentPage || 'maps';
         this.siteID = window.appData?.siteID || 'regional';
         this.range = window.appData?.range || 20;
@@ -36,9 +42,13 @@ class RiverboatApp {
          this.updateSiteInfo();
          console.log('✅ STEP 5: Site info updated');
 
-         console.log('🚀 STEP 6: Showing page:', this.currentPage);
-         this.showPage(this.currentPage);
-         console.log('✅ STEP 6: Page shown');
+                 console.log('🚀 STEP 6: Showing page:', this.currentPage);
+                 try {
+                     await this.showPage(this.currentPage);
+                     console.log('✅ STEP 6: Page shown');
+                 } catch(e) {
+                     console.error('❌ showPage failed at init', e);
+                 }
 
          console.log('🚀 STEP 7: Updating navigation...');
          this.updateActiveNavButton();
@@ -57,7 +67,8 @@ async initializeStateManager() {
                 currentPage: this.currentPage,
                 viewMode: 'tiles', // Default view mode
                 mapMode: 'roadmap', // Default map mode
-                mobileMenuOpen: false
+                mobileMenuOpen: false,
+                announcementsEnabled: true // Default announcements on
             };
             
             // Set initial state if not already set
@@ -101,6 +112,15 @@ async initializeStateManager() {
             const navMenu = document.getElementById('nav-menu');
             if (navMenu) {
                 navMenu.classList.toggle('mobile-open', isOpen);
+            }
+        });
+
+        // Subscribe to announcements changes
+        stateManager.subscribe('announcementsEnabled', (isEnabled) => {
+            this.updateAnnouncementButtons(isEnabled);
+            // Notify current module if it handles announcements
+            if (this.currentModule && this.currentModule.setAnnouncementsEnabled) {
+                this.currentModule.setAnnouncementsEnabled(isEnabled);
             }
         });
     }
@@ -246,17 +266,21 @@ async initializeStateManager() {
         }
 
         let ModuleClass;
+        let ActivityClass; 
         
     // Dynamic import based on page - fix the paths
     switch(page) {
         case 'maps':
-            const mapsModule = await import('./modules/maps.js'); // Fixed path
-            ModuleClass = mapsModule.MapsModule;
+            console.log('[ModuleLoader] dynamic import maps module');
+            // Dynamically import the maps module (enables code-splitting again)
+            ({ MapsModule: ModuleClass } = await import('./modules/maps.mjs'));
             break;
         case 'activity':
             // For now, create a placeholder until activity module exists
-            this.showPlaceholderPage('activity');
-            return;
+            //this.showPlaceholderPage('activity');
+            //return;
+            ({ ActivityModule: ModuleClass } = await import('./modules/activity.mjs'));
+            break;
         case 'history':
             this.showPlaceholderPage('history');
             return;
@@ -304,33 +328,20 @@ async initializeStateManager() {
 
     // Update settings button methods to use state manager
     setupSettingsButtons() {
-        // Map type buttons
-        const roadmapBtn = document.getElementById('roadmap-btn');
-        const satelliteBtn = document.getElementById('satellite-btn');
-        
-        if (roadmapBtn && satelliteBtn) {
-            roadmapBtn.addEventListener('click', () => {
-                stateManager.setState({ mapMode: 'roadmap' });
+        // Generic listeners for any map/view mode buttons (settings dialog + inline submenu)
+        document.querySelectorAll('[data-map-mode]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const mode = btn.getAttribute('data-map-mode');
+                stateManager.setState({ mapMode: mode });
             });
-            
-            satelliteBtn.addEventListener('click', () => {
-                stateManager.setState({ mapMode: 'satellite' });
+        });
+
+        document.querySelectorAll('[data-view-mode]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const mode = btn.getAttribute('data-view-mode');
+                stateManager.setState({ viewMode: mode });
             });
-        }
-        
-        // View mode buttons
-        const tileViewBtn = document.getElementById('tile-view-btn');
-        const listViewBtn = document.getElementById('list-view-btn');
-        
-        if (tileViewBtn && listViewBtn) {
-            tileViewBtn.addEventListener('click', () => {
-                stateManager.setState({ viewMode: 'tiles' });
-            });
-            
-            listViewBtn.addEventListener('click', () => {
-                stateManager.setState({ viewMode: 'list' });
-            });
-        }
+        });
         
         // Announcements toggle
         const announcementsBtn = document.getElementById('toggle-announcements');
@@ -566,31 +577,49 @@ async initializeStateManager() {
     }
     
     toggleAnnouncements() {
-        // Delegate to current module if it handles announcements
-        if (this.currentModule && this.currentModule.toggleAnnouncements) {
-            this.currentModule.toggleAnnouncements();
-        }
+        const currentState = stateManager.getState('announcementsEnabled');
+        stateManager.setState({ announcementsEnabled: !currentState });
     }
     
     updateMapTypeButtons(activeType = null) {
         const currentType = activeType || stateManager.getState('mapMode');
-        const roadmapBtn = document.getElementById('roadmap-btn');
-        const satelliteBtn = document.getElementById('satellite-btn');
-        
-        if (roadmapBtn && satelliteBtn) {
-            roadmapBtn.classList.toggle('active', currentType === 'roadmap');
-            satelliteBtn.classList.toggle('active', currentType === 'satellite');
-        }
+        document.querySelectorAll('[data-map-mode]').forEach(btn => {
+            const mode = btn.getAttribute('data-map-mode');
+            btn.classList.toggle('active', mode === currentType);
+        });
     }
     
     updateViewModeButtons(activeMode = null) {
         const currentMode = activeMode || stateManager.getState('viewMode');
-        const tileViewBtn = document.getElementById('tile-view-btn');
-        const listViewBtn = document.getElementById('list-view-btn');
+        document.querySelectorAll('[data-view-mode]').forEach(btn => {
+            const mode = btn.getAttribute('data-view-mode');
+            btn.classList.toggle('active', mode === currentMode);
+        });
+    }
+    
+    updateAnnouncementButtons(isEnabled = null) {
+        const enabled = isEnabled !== null ? isEnabled : stateManager.getState('announcementsEnabled');
         
-        if (tileViewBtn && listViewBtn) {
-            tileViewBtn.classList.toggle('active', currentMode === 'tiles');
-            listViewBtn.classList.toggle('active', currentMode === 'list');
+        // Update desktop toggle
+        const desktopToggle = document.getElementById('toggle-announcements');
+        const desktopLed = document.getElementById('announcements-led');
+        
+        if (desktopToggle) {
+            desktopToggle.classList.toggle('active', enabled);
+        }
+        if (desktopLed) {
+            desktopLed.classList.toggle('active', enabled);
+        }
+        
+        // Update mobile toggle
+        const mobileToggle = document.getElementById('mobile-toggle-announcements');
+        const mobileLed = document.getElementById('mobile-announcements-led');
+        
+        if (mobileToggle) {
+            mobileToggle.classList.toggle('active', enabled);
+        }
+        if (mobileLed) {
+            mobileLed.classList.toggle('active', enabled);
         }
     }
 
@@ -601,11 +630,18 @@ async initializeStateManager() {
         }
     }
 }
+//End of RiverboatApp class
 
-// Initialize the app when the DOM is loaded
-document.addEventListener('DOMContentLoaded', async () => {
+
+
+// If Google Maps is already loaded (e.g., cached), initialize immediately
+if (window.google && window.google.maps) {
     window.app = new RiverboatApp();
-});
+} else {
+    window.initMap = function() {
+        window.app = new RiverboatApp();
+    };
+}
 
 // Cleanup on page unload
 window.addEventListener('beforeunload', () => {

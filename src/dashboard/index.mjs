@@ -2,9 +2,9 @@ import { initializeApp } from 'firebase/app'
 import {
   getFirestore, onSnapshot, doc, getDoc
 } from 'firebase/firestore'
-import { LiveScanModel } from './LiveScanModel'
-import { Environment } from '../shared/environment'
-import LiveScan from './LiveScan'
+import { LiveScanModel } from './LiveScanModel.mjs'
+import { Environment } from '../shared/environment.mjs'
+import LiveScan from './LiveScan.mjs'
 //import Hls from './hls.min.js'
 //UNCOMMENT BELOW FOR TEST DATA (& Set line 365 to true)
 //import { fakeLiveScan } from './fakeLiveScan.js'
@@ -34,17 +34,28 @@ document.addEventListener('keydown', (event) => {
     toggleTvMode();
   };
   if (keysPressed['Shift'] && event.code == 'KeyL') {
-    zoomControl("L");
+    toggleListPopup();
   }
-  if (keysPressed['Shift'] && event.code == 'KeyR') {
-    zoomControl("R");
+
+  if (keysPressed['Shift'] && event.code == 'KeyF') {
+    //Toggle full screen video
+    console.log("toggleFullVideo() triggered by SHIFT + F key press "+liveScanModel.cameraStatus.videoIsFull);
+    toggleFullVideo(!liveScanModel.cameraStatus.videoIsFull);
   }
-  if (keysPressed['Shift'] && event.code == 'KeyC') {
-    zoomControl("C");
+
+  if (keysPressed['Shift'] && event.code == 'KeyV') {
+    // Play video stream
+    outputWaypoint(
+        liveScanModel.cameraStatus.showVideoOn, 
+        liveScanModel.cameraStatus.showVideo, 
+        liveScanModel.cameraStatus.webcamID,
+        liveScanModel.cameraStatus.videoIsFull, 
+        liveScanModel.promoIsOn,
+        liveScanModel.videoProgramIsOn,
+        liveScanModel.cameraStatus.videoIsPassingCloseup
+      )
   }
-  if (keysPressed['Shift'] && event.code == 'KeyO') {
-    zoomControl("O");
-  }
+
   if (keysPressed['Shift'] && event.code == 'Home') {
     // Reset map defaults
     liveScanModel.map1.setCenter(liveScanModel.focusPosition);
@@ -140,8 +151,10 @@ const map2          = document.getElementById("map2");
 const map3          = document.getElementById("map3");
 const popup1        = document.getElementById("popup1");
 const popup2        = document.getElementById("popup2");
+const popup3        = document.getElementById("popup3");
 const hb            = document.getElementById("headlineBtn");
 const secondBtn     = document.getElementById('sb1');
+const sb3           = document.getElementById('sb3');
 const trOn  = document.getElementById('tracker-on');
 const trOff = document.getElementById('tracker-off');
 const trRb  = document.querySelectorAll('input[name="tracker-mode-switch"]');
@@ -151,9 +164,11 @@ let player = null;
 
 
 //Event Listeners
-hb.addEventListener('click', togglePopup);
+hb.addEventListener('click', toggleTrackerPopup);
 
-secondBtn.addEventListener('click', togglePopup);
+secondBtn.addEventListener('click', toggleTrackerPopup);
+
+sb3.addEventListener('click', toggleListPopup);
 
 popup1.addEventListener('click', ()=> {
   //Record radio button choice
@@ -180,6 +195,9 @@ popup1.addEventListener('click', ()=> {
   }
   outputManualTrackerOverlay()
 })
+
+
+
 
 
 window.initMap = initMap;
@@ -414,6 +432,8 @@ function toggleFullVideo(videoIsFull) {
     videoTag.classList.add("full")
     waypointLabel.classList.add("full")
     quad3Label.classList.add("full")
+    dataTitle.classList.add("full")
+    totVessels.classList.add("full")
     mapTag.classList.add("full")
     logoImg.classList.add("full")
     news.classList.add("full")
@@ -425,6 +445,8 @@ function toggleFullVideo(videoIsFull) {
     videoTag.classList.remove("full")
     waypointLabel.classList.remove("full")
     quad3Label.classList.remove("full")
+    dataTitle.classList.remove("full")
+    totVessels.classList.remove("full")
     mapTag.classList.remove("full")
     logoImg.classList.remove("full")
     news.classList.remove("full")
@@ -455,7 +477,7 @@ function togglePassingCloseup(videoIsPassingCloseup, videoIsFull) {
   toggleFullVideo(videoIsFull)
 }
 
-function togglePopup(event) {
+function toggleTrackerPopup(event) {
   event.stopPropagation();
   if(LiveScanModel.trackerStatus.popupOn) {
     LiveScanModel.trackerStatus.popupOn = false;
@@ -464,9 +486,19 @@ function togglePopup(event) {
     LiveScanModel.trackerStatus.popupOn = true;
     popup1.classList.add("sawmill");
   }
-  console.log("popup1 state is "+popup1.classList);
+  console.log(`popup1 state: ${LiveScanModel.trackerStatus.popupOn} classList: ${popup1.classList}`);
 }
 
+function toggleListPopup(event) {
+  if(LiveScanModel.listStatus.popupOn) {
+    LiveScanModel.listStatus.popupOn = false;
+    popup3.classList.remove("showlist");
+  } else {
+    LiveScanModel.listStatus.popupOn = true;
+    popup3.classList.add("showlist");
+  }
+  console.log(`popup3 state: ${LiveScanModel.listStatus.popupOn} classList: ${popup3.classList}`);
+}
 
 function playSound() {
   let audio = new Audio(liveScanModel.waypoint.apubVoiceUrl);
@@ -490,40 +522,40 @@ function toggleTvMode() {
   }
 }
 
-function zoomControl(state) {
-  videoTag.classList.remove("smz");
-  videoTag.classList.remove(liveScanModel.cameraStatus.zoomArray[liveScanModel.cameraStatus.zoomMode]);
-  if(liveScanModel.promoIsOn || liveScanModel.playProgram || liveScanModel.cameraStatus.webcamID != 'Sawmill') {
-    console.log("Sawmill Zoom off, webcamID/zoom/promoIsOn: ",liveScanModel.cameraStatus.webcamID, liveScanModel.cameraStatus.webcamZoom, liveScanModel.promoIsOn);
-    return;
-  }
-  console.log("zoomControl -> webcamID/zoom/promoIsOn: ",liveScanModel.cameraStatus.webcamID, liveScanModel.cameraStatus.webcamZoom, liveScanModel.promoIsOn);
-  videoTag.classList.add("smz");
-  switch(state) {
-    case "L":
-    case 1: 
-      videoTag.classList.add(liveScanModel.cameraStatus.zoomArray[1]);
-      liveScanModel.cameraStatus.zoomMode = 1;
-      break;
+// function zoomControl(state) {
+//   videoTag.classList.remove("smz");
+//   videoTag.classList.remove(liveScanModel.cameraStatus.zoomArray[liveScanModel.cameraStatus.zoomMode]);
+//   if(liveScanModel.promoIsOn || liveScanModel.playProgram || liveScanModel.cameraStatus.webcamID != 'Sawmill') {
+//     console.log("Sawmill Zoom off, webcamID/zoom/promoIsOn: ",liveScanModel.cameraStatus.webcamID, liveScanModel.cameraStatus.webcamZoom, liveScanModel.promoIsOn);
+//     return;
+//   }
+//   console.log("zoomControl -> webcamID/zoom/promoIsOn: ",liveScanModel.cameraStatus.webcamID, liveScanModel.cameraStatus.webcamZoom, liveScanModel.promoIsOn);
+//   videoTag.classList.add("smz");
+//   switch(state) {
+//     case "L":
+//     case 1: 
+//       videoTag.classList.add(liveScanModel.cameraStatus.zoomArray[1]);
+//       liveScanModel.cameraStatus.zoomMode = 1;
+//       break;
     
-    case "C":
-    case 2: 
-      videoTag.classList.add(liveScanModel.cameraStatus.zoomArray[2]);
-      liveScanModel.cameraStatus.zoomMode = 2;
-      break;
+//     case "C":
+//     case 2: 
+//       videoTag.classList.add(liveScanModel.cameraStatus.zoomArray[2]);
+//       liveScanModel.cameraStatus.zoomMode = 2;
+//       break;
     
-    case "R":
-    case 3: 
-      videoTag.classList.add(liveScanModel.cameraStatus.zoomArray[3]);
-      liveScanModel.cameraStatus.zoomMode = 3;
-      break;
+//     case "R":
+//     case 3: 
+//       videoTag.classList.add(liveScanModel.cameraStatus.zoomArray[3]);
+//       liveScanModel.cameraStatus.zoomMode = 3;
+//       break;
     
-    default :{
-      liveScanModel.cameraStatus.zoomMode = 0;
+//     default :{
+//       liveScanModel.cameraStatus.zoomMode = 0;
       
-    }
-  }
-}
+//     }
+//   }
+// }
 
 
 function clearZoom() {
@@ -573,6 +605,7 @@ async function outputWaypoint(showVideoOn, showVideo, webcamID, videoIsFull, pla
     videoTag.style = `display: block; z-index: 0`;
     const options = {
       autoplay: true,
+      controls: true,
       preload: "auto",
       fluid: true,
       loadingSpinner: false,
@@ -594,7 +627,7 @@ async function outputWaypoint(showVideoOn, showVideo, webcamID, videoIsFull, pla
       //clearZoom();
       waypointLabel.innerHTML = "Thank You For Watching";
       liveScanModel.promoIsOn = true;
-      zoomControl(liveScanModel.cameraStatus.webcamZoom)
+      //DEPRICATED zoomControl(liveScanModel.cameraStatus.webcamZoom)
       //Turn off vessel name overlay when promo running
       if(overlay2.classList.contains("active")) {
         overlay2.classList.remove("active");
@@ -617,7 +650,7 @@ async function outputWaypoint(showVideoOn, showVideo, webcamID, videoIsFull, pla
             //Turn off closeup if on and not passing
             togglePassingCloseup(videoIsPassingCloseup, videoIsFull)
           }
-          zoomControl(liveScanModel.cameraStatus.webcamZoom);
+          //DEPRICATED zoomControl(liveScanModel.cameraStatus.webcamZoom);
           waypointLabel.innerHTML = liveScanModel.webcamSources[webcamID].name; //"3 Miles South of Drawbridge";
         });
         this.src({ type:"application/x-mpegURL" , src: promoSource });
@@ -628,7 +661,7 @@ async function outputWaypoint(showVideoOn, showVideo, webcamID, videoIsFull, pla
     if(playProgram && tvMode) {  
       waypointLabel.innerHTML = liveScanModel.videoProgram.dataTitle;
       liveScanModel.videoProgramIsOn = true;
-      zoomControl(liveScanModel.cameraStatus.webcamZoom)
+      //DEPRICATED zoomControl(liveScanModel.cameraStatus.webcamZoom)
       //Turn off vessel overlay when program playing
       if(overlay2.classList.contains("active")) {
         overlay2.classList.remove("active");
@@ -650,7 +683,7 @@ async function outputWaypoint(showVideoOn, showVideo, webcamID, videoIsFull, pla
             //Turn off closeup if on and not passing
             togglePassingCloseup(videoIsPassingCloseup, videoIsFull)
           }
-          zoomControl(liveScanModel.cameraStatus.webcamZoom)
+          //DEPRICATED zoomControl(liveScanModel.cameraStatus.webcamZoom)
           waypointLabel.innerHTML = liveScanModel.webcamSources[webcamID].name; //"3 Miles South of Drawbridge";
         })
         
@@ -659,7 +692,7 @@ async function outputWaypoint(showVideoOn, showVideo, webcamID, videoIsFull, pla
         this.play();
       });
     } else {
-      zoomControl(liveScanModel.cameraStatus.webcamZoom);
+      //DEPRICATED zoomControl(liveScanModel.cameraStatus.webcamZoom);
       //Switch camera source if changed
       if(webcamID != liveScanModel.prevWebcamID) {
         waypointLabel.innerHTML = liveScanModel.webcamSources[webcamID].name; //"3 Miles South of Drawbridge"
@@ -720,10 +753,13 @@ function outputVideoOverlay() {
     }
     //See initLiveScan() for the camera in view test
   } else {
+    
     if(liveScanModel.cameraStatus.vesselsInRange[0] == 'None' && liveScanModel.vesselsAreInCameraRange && overlay2.classList.contains("active")) {
       overlay2.classList.remove("active")
       liveScanModel.vesselsAreInCameraRange = false;
+      console.log("outputVideoOverlay() deactivated.");
     }
+    console.log("outputVideoOverlay() no vessels in range.");
   }
 }
 
@@ -1830,12 +1866,12 @@ function predictMovement() {
       //Predict next point
       point = calculateNewPositionFromBearingDistance(o.lat, o.lng, bearing, distance);
   
-      //Update map view & object lat/lng
-      liveScans[o.key].map1marker.setPosition(new google.maps.LatLng(point[0], point[1]));
+      //Update map view & object lat/lng (works for both AdvancedMarkerElement and legacy Marker)
+      liveScans[o.key].map1marker.position = new google.maps.LatLng(point[0], point[1]);
       if(liveScanModel.trackerStatus.enabled) {
-        liveScans[o.key].map3marker.setPosition(new google.maps.LatLng(point[0], point[1]));
+        liveScans[o.key].map3marker.position = new google.maps.LatLng(point[0], point[1]);
       } else {
-        liveScans[o.key].map2marker.setPosition(new google.maps.LatLng(point[0], point[1]));
+        liveScans[o.key].map2marker.position = new google.maps.LatLng(point[0], point[1]);
       }
       
       

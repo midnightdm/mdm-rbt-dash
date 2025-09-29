@@ -2,7 +2,7 @@
   "name": "mdm-rbt-dash",
   "version": "1.1.0",
   "description": "Widescreen dashboard of Riverboat Tracker live data in vanilla JS",
-  "main": "index.js",
+  "main": "index.mjs",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "backup": "node backup-bundle.js",
@@ -20,8 +20,8 @@
     "dotenv-cli": "^6.0.0",
     "dotenv-webpack": "^8.0.1",
     "html-webpack-plugin": "^5.5.0",
-    "webpack": "^5.91.0",
-    "webpack-cli": "^4.10.0"
+    "webpack": "^5.101.3",
+    "webpack-cli": "^6.0.1"
   },
   "dependencies": {
     "body-parser": "^1.20.0",
