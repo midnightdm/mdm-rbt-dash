@@ -71,6 +71,7 @@ $json = json_encode($obj);
     <link rel="stylesheet" href="/css/app.css">
     <link rel="stylesheet" href="/css/map.css">
     <link rel="stylesheet" href="/css/activity.css">
+    <link rel="stylesheet" href="/css/history.css">
     <link rel="stylesheet" href="/css/highway-mile-marker.css">
     <link rel="stylesheet" href="/css/mapsmobile.css">
 
@@ -296,26 +297,37 @@ $json = json_encode($obj);
                     
                     <!-- Mobile control buttons (hidden on desktop) -->
                     <div class="mobile-controls" id="mobile-controls" style="display: none;">
-                        <button class="mobile-control-btn" id="mobile-auto-btn">
-                            <span class="led"></span>
-                            Auto
-                        </button>
+                        <fieldset>
+                            <legend>View</legend>
+                            <button class="mobile-control-btn" id="mobile-list-btn">
+                                List
+                            </button>
+                        </fieldset>
+                         
                         
-                        <div class="mobile-delay-control">
-                            <label>Delay:</label>
-                            <input type="range" id="mobile-delay-slider" min="2" max="60" value="7">
-                            <span id="mobile-delay-display">7s</span>
-                        </div>
+                        <fieldset>
+                            <legend>Advance</legend>
+                            <button class="mobile-control-btn" id="mobile-auto-btn">
+                                Off
+                            </button>
+                        </fieldset>
+
                         
-                        <button class="mobile-control-btn" id="mobile-list-btn">
-                            <span class="led"></span>
-                            List
-                        </button>
+                        <fieldset class="mobile-delay-control">
+                            <legend>Delay</legend>
+                            <div>
+                                <input type="range" id="mobile-delay-slider" min="2" max="60" value="7">
+                                <span id="mobile-delay-display">7s</span>
+                            </div>
+                        </fieldset>
                         
-                        <button class="mobile-control-btn" id="mobile-satellite-btn">
-                            <span class="led"></span>
+                        <fieldset>
+                            <legend>Map</legend>
+                            <button class="mobile-control-btn" id="mobile-satellite-btn">
                             Satellite
-                        </button>
+                            </button>
+                        </fieldset>
+                        
                     </div>
                 </div>
             </div>

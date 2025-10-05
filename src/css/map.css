@@ -707,11 +707,8 @@ em {
 }
 
 .vessel-icon {
-    width: 55px;
-    height: 55px;
-    background-size: 330px 220px; /* Full sprite sheet size */
-    background-repeat: no-repeat;
-    background-position: 0 0; /* Will be set dynamically based on course */
+    width: 20px;
+    height: 60px;
     transition: transform 0.2s ease;
 }
 
@@ -734,12 +731,30 @@ em {
 
 /* Watched vs Normal vessel styling */
 .vessel-marker.watched .vessel-label {
-    background: rgba(255, 193, 7, 0.9); /* Yellow background for watched */
-    color: #000;
+    background: black; /* Yellow background for watched */
+    color: yellow;
 }
 
 .vessel-marker.normal .vessel-label {
-    background: rgba(0, 123, 255, 0.9); /* Blue background for normal */
-    color: #fff;
+    background: black; /* Blue background for normal */
+    color: cyan;
+}
+
+/* Simple marker styles for lower zoom levels (< 13) */
+.vessel-simple-marker {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+    font-family: 'Merriweather Sans', sans-serif;
+    user-select: none;
+}
+
+.vessel-simple-marker:hover {
+    transform: scale(1.1);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4) !important;
 }
 

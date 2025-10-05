@@ -29,8 +29,8 @@
     #mobile-carousel-next {
         /* position: absolute !important;
         top: 50% !important;
-        transform: translateY(-50%) !important;
-        z-index: 10 !important; */
+        transform: translateY(-50%) !important;*/
+        z-index: 0 !important; 
         display: block !important;
     }
     
@@ -287,7 +287,7 @@
         z-index: 100 !important;
         display: flex !important;
         justify-content: space-around !important;
-        align-items: center !important;
+        align-items: flex-end !important;
         padding: 1rem !important;
         background: #ecf0f1 !important;
         border-top: 1px solid #bdc3c7 !important;
@@ -296,40 +296,73 @@
         min-height: 70px !important;
     }
     
+    .mobile-controls fieldset {
+        border: 1px solid #bdc3c7 !important;
+        border-radius: 8px !important;
+        padding: 0.25rem !important;
+        margin: 0 !important;
+        background: transparent !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        min-width: 60px !important;
+    }
+    
+    .mobile-controls legend {
+        font-size: 0.65rem !important;
+        font-weight: 600 !important;
+        color: #7f8c8d !important;
+        padding: 0 0.25rem !important;
+        margin: 0 !important;
+        text-align: center !important;
+    }
+    
     .mobile-control-btn {
         display: flex !important;
         flex-direction: column !important;
         align-items: center !important;
         justify-content: center !important;
-        padding: 0.5rem !important;
+        padding: 0.4rem 0.5rem !important;
         background: #3498db !important;
         border: none !important;
-        border-radius: 8px !important;
+        border-radius: 6px !important;
         color: white !important;
-        font-size: 0.75rem !important;
+        font-size: 0.7rem !important;
         font-weight: 600 !important;
         cursor: pointer !important;
-        min-width: 60px !important;
-        min-height: 50px !important;
+        min-width: 50px !important;
+        min-height: 40px !important;
         transition: all 0.2s ease !important;
+        text-align: center !important;
     }
     
-    .mobile-control-btn:active,
-    .mobile-control-btn.active {
+    /* View button states - List (blue) vs Tile (green) */
+    #mobile-list-btn.active {
         background: #2ecc71 !important;
     }
     
-    .mobile-control-btn .led {
-        width: 8px !important;
-        height: 8px !important;
-        border-radius: 50% !important;
-        background: #e74c3c !important;
-        margin-bottom: 0.25rem !important;
+    /* Scroll button states - Off (gray), Auto (green), Manual (blue) */
+    #mobile-auto-btn.off {
+        background: #95a5a6 !important;
+        cursor: not-allowed !important;
     }
     
-    .mobile-control-btn.active .led {
-        background: #27ae60 !important;
-        box-shadow: 0 0 6px #27ae60 !important;
+    #mobile-auto-btn.auto {
+        background: #2ecc71 !important;
+    }
+    
+    #mobile-auto-btn.manual {
+        background: #3498db !important;
+    }
+    
+    #mobile-auto-btn:disabled {
+        cursor: not-allowed !important;
+        opacity: 0.6 !important;
+    }
+    
+    /* Satellite button active state */
+    #mobile-satellite-btn.active {
+        background: #2ecc71 !important;
     }
     
     .mobile-delay-control {
@@ -337,22 +370,49 @@
         flex-direction: column !important;
         align-items: center !important;
         justify-content: center !important;
-        background: #95a5a6 !important;
-        padding: 0.5rem !important;
+        background: transparent !important;
+        padding: 0.4rem !important;
         border-radius: 8px !important;
         color: white !important;
-        font-size: 0.7rem !important;
-        min-width: 80px !important;
+        font-size: 0.65rem !important;
+        min-width: 70px !important;
+        border: 1px solid #bdc3c7 !important;
     }
     
-    .mobile-delay-control label {
-        margin-bottom: 0.25rem !important;
+    .mobile-delay-control > div {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        background: #95a5a6 !important;
+        padding: 0.3rem 0.4rem !important;
+        border-radius: 6px !important;
+        transition: background-color 0.2s ease !important;
+        min-width: 60px !important;
+    }
+    
+    /* Delay control states based on scroll mode - target the inner div */
+    .mobile-delay-control.off > div {
+        background: #95a5a6 !important; /* Gray when disabled */
+    }
+    
+    .mobile-delay-control.auto > div {
+        background: #3498db !important; /* Blue when auto scroll is active */
+    }
+    
+    .mobile-delay-control.manual > div {
+        background: #95a5a6 !important; /* Gray when manual */
+    }
+    
+    .mobile-delay-control legend {
         font-weight: 600 !important;
+        margin-bottom: 0.2rem !important;
     }
     
     .mobile-delay-control input[type="range"] {
         width: 60px !important;
         margin: 0.25rem 0 !important;
+        accent-color: white !important;
     }
     
     .mobile-delay-control span {
@@ -372,7 +432,23 @@
 
 
 
-/* Mobile views */
+    /* Touch feedback for vessel tiles on mobile */
+    #vessel-tiles {
+        touch-action: pan-y pinch-zoom !important; /* Allow vertical scrolling but enable horizontal swipe detection */
+        user-select: none !important; /* Prevent text selection during swipes */
+        -webkit-user-select: none !important;
+        -moz-user-select: none !important;
+        -ms-user-select: none !important;
+    }
+    
+    /* Add subtle visual feedback during touch */
+    #vessel-tiles:active {
+        opacity: 0.95 !important;
+        transform: scale(0.999) !important;
+        transition: opacity 0.1s ease, transform 0.1s ease !important;
+    }
+    
+    /* Mobile views */
 @media screen and (max-width: 768px) {
     /* Hide map buttons ONLY in mobile tile view (carousel) */
     .vessel-tiles .vessel-card .map-btn {

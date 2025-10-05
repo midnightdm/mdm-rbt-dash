@@ -35,6 +35,7 @@ class ActivityModule {
             this.setupEventListeners();
             this.removeFilterButtons(); // Remove unnecessary filter buttons
             this.updatePageHeader(); // Add site passage point information
+            this.setDefaultActiveButton(); // Set "This Week" as active
             this.loadWeekActivity(); // Default to This Week view
         } catch (error) {
             console.error('❌ ActivityModule: Failed to initialize', error);
@@ -108,6 +109,22 @@ class ActivityModule {
                 </small>
             `;
         }
+    }
+
+    setDefaultActiveButton() {
+        // Wait a brief moment for sub-nav buttons to be created, then set "This Week" as active
+        setTimeout(() => {
+            const weekButton = document.querySelector('.sub-nav-button[data-action="week"]');
+            if (weekButton) {
+                // Remove active from all sub-nav buttons first
+                document.querySelectorAll('.sub-nav-button').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                // Set This Week as active
+                weekButton.classList.add('active');
+                console.log('Set "This Week" button as active by default');
+            }
+        }, 100); // Small delay to ensure buttons are created
     }
 
     async loadSiteConfig() {     
@@ -500,4 +517,4 @@ class ActivityModule {
 
 };
 
-//# sourceMappingURL=src_app_modules_activity_mjs.960f8b61446629049586.mjs.map
+//# sourceMappingURL=src_app_modules_activity_mjs.fece8f7c644d245a5010.mjs.map

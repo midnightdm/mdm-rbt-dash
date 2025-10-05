@@ -1,0 +1,228 @@
+/* History Page Styles */
+
+/* Page header specific to history */
+#history-page .page-header h2 {
+    color: #2c3e50;
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+}
+
+#history-page .page-header p {
+    color: #666;
+    font-size: 1.1rem;
+    line-height: 1.6;
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+/* Vessels table container */
+.vessels-table-container {
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+    margin: 2rem 0;
+}
+
+/* Main vessels table */
+.vessels-table {
+    width: 90%;
+    margin-left: auto;
+    margin-right: auto;
+    max-width: max-content;
+    border-collapse: separate;
+    border-spacing: 2px;
+    font-family: 'Merriweather Sans', sans-serif;
+}
+
+/* Table header styling */
+.vessels-table thead th {
+    background: #34495e;
+    color: white;
+    padding: 12px 15px;
+    font-weight: 600;
+    text-align: left;
+    border: none;
+}
+
+/* Index header (non-sortable) */
+.index-header {
+    width: 80px;
+    text-align: center !important;
+}
+
+/* Sortable headers */
+.sortable-header {
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.2s ease;
+    color: #3498db !important;
+    text-decoration: none;
+}
+
+.sortable-header:hover {
+    background: #2c3e50 !important;
+    color: #5dade2 !important;
+}
+
+/* Table body styling */
+.vessels-table tbody td {
+    padding: 10px 15px;
+    border: none;
+    vertical-align: middle;
+}
+
+/* Alternating row colors */
+.even-row {
+    background-color: rgb(207, 218, 218);
+}
+
+.odd-row {
+    background-color: rgb(166, 212, 212);
+}
+
+/* Hover effect for rows */
+.vessels-table tbody tr:hover {
+    background-color: rgba(52, 152, 219, 0.2) !important;
+    transition: background-color 0.2s ease;
+}
+
+/* Cell-specific styling */
+.index-cell {
+    text-align: center;
+    font-weight: 600;
+    color: #2c3e50;
+    width: 80px;
+}
+
+.type-cell {
+    font-weight: 500;
+    color: #34495e;
+    width: 150px;
+}
+
+.name-cell {
+    width: 300px;
+}
+
+.vessel-name-link {
+    color: #3498db;
+    text-decoration: none;
+    font-weight: 600;
+    transition: color 0.2s ease;
+}
+
+.vessel-name-link:hover {
+    color: #2980b9;
+    text-decoration: underline;
+}
+
+.mmsi-cell {
+    font-family: 'Courier New', monospace;
+    color: #7f8c8d;
+    width: 120px;
+}
+
+.date-cell {
+    color: #5d6d7e;
+    width: 150px;
+}
+
+/* Loading and error states */
+.loading, .error {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: #6c757d;
+    font-style: italic;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    margin: 2rem 0;
+}
+
+.error {
+    color: #e74c3c;
+    background: #fdf2f2;
+    border: 1px solid #f5c6cb;
+}
+
+/* Responsive design */
+@media (max-width: 1024px) {
+    .vessels-table-container {
+        overflow-x: auto;
+    }
+    
+    .vessels-table {
+        min-width: 700px;
+    }
+    
+    .name-cell {
+        width: 250px;
+    }
+    
+    .type-cell {
+        width: 120px;
+    }
+}
+
+@media (max-width: 768px) {
+    #history-page .page-header h2 {
+        font-size: 1.6rem;
+    }
+    
+    #history-page .page-header p {
+        font-size: 1rem;
+        padding: 0 1rem;
+    }
+    
+    .vessels-table {
+        min-width: 600px;
+        font-size: 0.9rem;
+    }
+    
+    .vessels-table thead th,
+    .vessels-table tbody td {
+        padding: 8px 10px;
+    }
+    
+    .name-cell {
+        width: 200px;
+    }
+    
+    .type-cell {
+        width: 100px;
+    }
+    
+    .date-cell {
+        width: 120px;
+    }
+}
+
+/* Sort indicator styling */
+.sortable-header {
+    position: relative;
+}
+
+/* Custom styling for sort triangles */
+.sortable-header:after {
+    content: '';
+    margin-left: 5px;
+}
+
+/* Utility classes */
+.text-center {
+    text-align: center;
+}
+
+.text-right {
+    text-align: right;
+}
+
+/* Table animation for smooth sorting */
+.vessels-table tbody {
+    transition: opacity 0.2s ease;
+}
+
+.vessels-table tbody.sorting {
+    opacity: 0.7;
+}

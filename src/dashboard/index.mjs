@@ -121,6 +121,8 @@ liveScanModel.initRegion();
 console.log("bundle.js post load liveScanModel.starterData:", liveScanModel.starterData)
 
 let liveScans     = [];
+// Movement prediction interval for smooth vessel animation (separate from main 1-second loop)
+let movementPredictionInterval = null;
   //Load initial data (except liveScans which needs maps to be initialized first)
   fetchWebcamSources();
   fetchDashboardSites();
@@ -1090,6 +1092,9 @@ async function initLiveScan(rotateTransponders=true) {
   // Load initial live scan data now that maps are initialized
   await updateLiveScanData();
   
+  // Start movement prediction for smooth vessel animation (separate from main loop)
+  startMovementPrediction();
+  
   /*   *   *   *   *   *   *   *   *   *   *  *  *  *
    *                                                *
    * Begin a 60 sec master clock for loop control   *
@@ -1180,8 +1185,6 @@ async function initLiveScan(rotateTransponders=true) {
     }
     //Every 1 sec advance clock 
     liveScanModel.tock++;
-    //Advance moving vessel icons predictively
-    predictMovement()
     //Test for time triggers
     
     now = getTime();
@@ -1840,7 +1843,23 @@ function loadSavedTracker() {
   
 }
 
+// Start movement prediction with 250ms interval for smooth animation
+function startMovementPrediction() {
+  // Start prediction interval (every 250ms for smooth animation)
+  movementPredictionInterval = setInterval(() => {
+    predictMovement();
+  }, 250);
+  console.log('Started movement prediction for smooth vessel animation');
+}
 
+// Stop movement prediction interval
+function stopMovementPrediction() {
+  if (movementPredictionInterval) {
+    clearInterval(movementPredictionInterval);
+    movementPredictionInterval = null;
+    console.log('Stopped movement prediction');
+  }
+}
 
 function predictMovement() {
   //console.log('predictMovement()')
@@ -1860,7 +1879,11 @@ function predictMovement() {
         return;
       }
       //Divide KPH by 3600 to get kilometers traveled in one second
-      distance = speed / 3600;
+      //distance = speed / 3600;
+
+      // Divide KPH by 14400 to get kilometers traveled in a quarter second (250ms)
+      distance = speed / 14400;
+
       //Clean course 
       bearing = parseInt(o.course);
       //Predict next point

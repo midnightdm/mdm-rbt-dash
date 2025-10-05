@@ -47,6 +47,9 @@ class MapsModule {
         this.carouselDelay = 7; // seconds
         this.carouselInterval = null;
         
+        // Current map type for mobile cycling
+        this.currentMapType = 'roadmap'; // Default map type
+        
         // Track active map button and original map state
         this.activeMapButton = null;
         this.originalMapCenter = null;
@@ -215,6 +218,67 @@ class MapsModule {
         }
     }
 
+    // Create simple label marker content for low zoom levels
+    createSimpleLabelMarker = (vessel) => {
+        const textColor = vessel.typeIsWatched ? 'yellow' : 'cyan'; // Gold for watched, cyan for normal
+        const bgColor = '#000000'; // Black text
+        
+        const markerElement = document.createElement('div');
+        markerElement.innerHTML = `
+            <div class="vessel-simple-marker" style="
+                background: ${bgColor};
+                color: ${textColor};
+                width: 18px;
+                height: 18px;
+                border-radius: 2px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 12px;
+                font-weight: bold;
+                border: 1px solid #000;
+                box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+            ">${vessel.mapLabel}</div>
+        `;
+        return markerElement;
+    }
+
+    // Create detailed SVG marker content for high zoom levels
+    createDetailedSVGMarker = (vessel) => {
+        const fillColor = vessel.typeIsWatched ? 'yellow' : 'cyan';
+        
+        const markerElement = document.createElement('div');
+        markerElement.innerHTML = `
+            <div class="vessel-marker ${vessel.typeIsWatched ? 'watched' : 'normal'}">
+                <div class="vessel-icon" style="transform: rotate(${vessel.course}deg); transform-origin: center;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="60" viewBox="10 0 20 60">
+                        <polygon points="20,0 10,20 10,60 30,60 30,20" fill="${fillColor}" stroke="black" stroke-width="2"/>
+                        <text x="20" y="40" text-anchor="middle" font-size="14" font-weight="bold" fill="black" transform="rotate(${360 - vessel.course}, 20, 35)">${vessel.mapLabel}</text>
+                    </svg>
+                </div>
+            </div>
+        `;
+        return markerElement;
+    }
+
+    // Update all vessel markers based on current zoom level
+    updateVesselMarkersForZoom = (zoom) => {
+        const useDetailedMarkers = zoom >= 12;
+        
+        this.liveScans.forEach(vessel => {
+            if (vessel.map1marker && vessel.map1marker.content) {
+                // Update AdvancedMarkerElement content
+                if (useDetailedMarkers) {
+                    //console.log("Using detailed maker for zoom level", zoom);
+                    vessel.map1marker.content = this.createDetailedSVGMarker(vessel);
+                } else {
+                    //console.log("Using simple maker for zoom level", zoom);
+                    vessel.map1marker.content = this.createSimpleLabelMarker(vessel);
+                }
+            }
+        });
+    }
+
     async initializeGoogleMap() {
         if (!window.google || !window.google.maps) {
             console.warn('Google Maps not loaded - will display vessel list only');
@@ -289,11 +353,11 @@ class MapsModule {
         const mileMarkers = this.mapMarkersConfig.mileMarkers;
         const settings = this.mapMarkersConfig.markerSettings;
         
-        this.infoWindow = new google.maps.InfoWindow();
+        //this.infoWindow = new google.maps.InfoWindow();
         
         for (let i = 0, len = mileMarkers.length; i < len; i++) {
             const marker = mileMarkers[i];
-            const label = "Mile " + marker.id;
+            //const label = "Mile " + marker.id;
             
             // Create mile marker polyline
             const polyline = new google.maps.Polyline({
@@ -308,15 +372,15 @@ class MapsModule {
             });
             
             // Add mouseover/mouseout event listeners for info window
-            polyline.addListener('mouseover', (e) => {
-                this.infoWindow.setContent(label);
-                this.infoWindow.setPosition(e.latLng);
-                this.infoWindow.open(this.map1);
-            });
+            // polyline.addListener('mouseover', (e) => {
+            //     this.infoWindow.setContent(label);
+            //     this.infoWindow.setPosition(e.latLng);
+            //     this.infoWindow.open(this.map1);
+            // });
             
-            polyline.addListener('mouseout', () => {
-                this.infoWindow.close();
-            });
+            // polyline.addListener('mouseout', () => {
+            //     this.infoWindow.close();
+            // });
             
             this.mileMarkersList.push(polyline);
             
@@ -374,20 +438,27 @@ class MapsModule {
         
         // Add zoom listener for toggling marker label visibility
         this.map1.addListener('zoom_changed', () => {
-            const zoom = this.map1.getZoom();
-            const threshold = settings.zoomThresholdForLabels;
-            const isVisible = zoom >= threshold;
-            
-            for (let i = 0, len = this.mileMarkerLabels.length; i < len; i++) {
-                const marker = this.mileMarkerLabels[i];
-                if (marker.setVisible) {
-                    // Legacy Marker API
-                    marker.setVisible(isVisible);
-                } else {
-                    // AdvancedMarkerElement API
-                    marker.map = isVisible ? this.map1 : null;
+            // Use requestAnimationFrame for immediate, smooth updates
+            requestAnimationFrame(() => {
+                const zoom = this.map1.getZoom();
+                const threshold = settings.zoomThresholdForLabels;
+                const isVisible = zoom >= threshold;
+                
+                // Update mile marker labels
+                for (let i = 0, len = this.mileMarkerLabels.length; i < len; i++) {
+                    const marker = this.mileMarkerLabels[i];
+                    if (marker.setVisible) {
+                        // Legacy Marker API
+                        marker.setVisible(isVisible);
+                    } else {
+                        // AdvancedMarkerElement API
+                        marker.map = isVisible ? this.map1 : null;
+                    }
                 }
-            }
+                
+                // Update vessel markers immediately on zoom change
+                this.updateVesselMarkersForZoom(zoom);
+            });
         });
         
         // Style the info window to look like a mile marker sign
@@ -460,21 +531,21 @@ class MapsModule {
             if (isNew) {
                 // Create new marker for new vessel (mapLabel already assigned)
                 if (google.maps.marker && google.maps.marker.AdvancedMarkerElement) {
-                    // Use new AdvancedMarkerElement
-                    const markerElement = document.createElement('div');
-                    markerElement.innerHTML = `
-                        <div class="vessel-marker ${o.typeIsWatched ? 'watched' : 'normal'}">
-                            <div class="vessel-icon" style="background-image: url('${icon.url}'); background-position: ${-icon.origin.x}px ${-icon.origin.y}px;"></div>
-                            <div class="vessel-label">${o.mapLabel}</div>
-                        </div>
-                    `;
+                    // Use new AdvancedMarkerElement with responsive content
+                    const currentZoom = this.map1.getZoom();
+                    const useDetailedMarkers = currentZoom >= 13;
                     
+                    const markerElement = useDetailedMarkers 
+                        ? this.createDetailedSVGMarker(o)
+                        : this.createSimpleLabelMarker(o);
+
                     o.map1marker = new google.maps.marker.AdvancedMarkerElement({
                         position: o.position,
                         title: o.name,
                         content: markerElement,
                         map: this.map1
                     });
+
                 } else {
                     // Fallback to legacy Marker
                     o.map1marker = new google.maps.Marker({
@@ -509,15 +580,16 @@ class MapsModule {
                     
                     // Update icon/content based on marker type
                     if (o.map1marker.content) {
-                        // AdvancedMarkerElement - update the content
-                        const markerElement = document.createElement('div');
-                        markerElement.innerHTML = `
-                            <div class="vessel-marker ${o.typeIsWatched ? 'watched' : 'normal'}">
-                                <div class="vessel-icon" style="background-image: url('${icon.url}'); background-position: ${-icon.origin.x}px ${-icon.origin.y}px;"></div>
-                                <div class="vessel-label">${o.mapLabel}</div>
-                            </div>
-                        `;
+                        // AdvancedMarkerElement - update the content with responsive markers
+                        const currentZoom = this.map1.getZoom();
+                        const useDetailedMarkers = currentZoom >= 13;
+                        
+                        const markerElement = useDetailedMarkers 
+                            ? this.createDetailedSVGMarker(o)
+                            : this.createSimpleLabelMarker(o);
+                        
                         o.map1marker.content = markerElement;
+
                     } else {
                         // Legacy Marker - update icon
                         o.map1marker.setIcon({
@@ -591,10 +663,12 @@ class MapsModule {
         this.fetchLiveVessels();
         
         // Use 20 second interval (20000ms) for 3 updates per minute
-        // TEMPORARY 180000 TO ALLOW CSS REVIEW WITHOUT UPDATE INTERRUPTION
         this.liveScanInterval = setInterval(() => {
             this.fetchLiveVessels();
-        }, 300000);
+        }, 20000);
+        
+        // Start movement prediction for smooth vessel animation (every 1 second)
+        this.startMovementPrediction();
     }
 
    async fetchLiveVessels() {
@@ -1273,8 +1347,194 @@ setupMobileCarousel() {
     }
 }
 
+setupSwipeDetection() {
+    const vesselTiles = document.getElementById('vessel-tiles');
+    if (!vesselTiles) return;
+    
+    let startX = 0;
+    let startY = 0;
+    let startTime = 0;
+    
+    // Minimum swipe distance (in pixels)
+    const minSwipeDistance = 50;
+    // Maximum time for a swipe (in milliseconds)
+    const maxSwipeTime = 300;
+    // Maximum vertical movement to still count as horizontal swipe
+    const maxVerticalMovement = 100;
+    
+    const handleTouchStart = (e) => {
+        // Only handle single touches
+        if (e.touches.length !== 1) return;
+        
+        const touch = e.touches[0];
+        startX = touch.clientX;
+        startY = touch.clientY;
+        startTime = Date.now();
+    };
+    
+    const handleTouchEnd = (e) => {
+        // Only handle if we have a start point and it's a single touch
+        if (e.changedTouches.length !== 1 || startX === 0) return;
+        
+        const touch = e.changedTouches[0];
+        const endX = touch.clientX;
+        const endY = touch.clientY;
+        const endTime = Date.now();
+        
+        // Calculate distances and time
+        const deltaX = endX - startX;
+        const deltaY = endY - startY;
+        const deltaTime = endTime - startTime;
+        
+        // Reset start values
+        startX = 0;
+        startY = 0;
+        startTime = 0;
+        
+        // Check if this qualifies as a swipe
+        const horizontalDistance = Math.abs(deltaX);
+        const verticalDistance = Math.abs(deltaY);
+        
+        // Must be fast enough, far enough, and mostly horizontal
+        if (deltaTime > maxSwipeTime || 
+            horizontalDistance < minSwipeDistance || 
+            verticalDistance > maxVerticalMovement) {
+            return;
+        }
+        
+        // Determine swipe direction and navigate
+        if (deltaX > 0) {
+            // Swipe right - go to next vessel (visual: swipe reveals next from right)
+            console.log('Swipe right detected - next vessel');
+            this.nextCarouselVessel('left'); // Animation direction: slide current left, new from right
+            // Stop auto-advance temporarily on manual swipe
+            if (this.carouselAutoEnabled) {
+                this.stopCarouselAutoAdvance();
+                // Restart auto-advance after a brief delay
+                setTimeout(() => {
+                    if (this.carouselAutoEnabled) {
+                        this.startCarouselAutoAdvance();
+                    }
+                }, 2000);
+            }
+        } else {
+            // Swipe left - go to previous vessel (visual: swipe reveals previous from left)
+            console.log('Swipe left detected - previous vessel');
+            this.previousCarouselVessel('right'); // Animation direction: slide current right, new from left
+            // Stop auto-advance temporarily on manual swipe
+            if (this.carouselAutoEnabled) {
+                this.stopCarouselAutoAdvance();
+                // Restart auto-advance after a brief delay
+                setTimeout(() => {
+                    if (this.carouselAutoEnabled) {
+                        this.startCarouselAutoAdvance();
+                    }
+                }, 2000);
+            }
+        }
+        
+        // Prevent default to avoid any scrolling behavior
+        e.preventDefault();
+    };
+    
+    const handleTouchMove = (e) => {
+        // Prevent default scrolling behavior during swipe detection
+        // but only if we're in a potential swipe gesture
+        if (startX !== 0 && e.touches.length === 1) {
+            const touch = e.touches[0];
+            const deltaX = Math.abs(touch.clientX - startX);
+            const deltaY = Math.abs(touch.clientY - startY);
+            
+            // If it looks like a horizontal swipe, prevent scrolling
+            if (deltaX > deltaY && deltaX > 10) {
+                e.preventDefault();
+            }
+        }
+    };
+    
+    // Add event listeners for touch events
+    vesselTiles.addEventListener('touchstart', handleTouchStart, { passive: false });
+    vesselTiles.addEventListener('touchend', handleTouchEnd, { passive: false });
+    vesselTiles.addEventListener('touchmove', handleTouchMove, { passive: false });
+    
+    console.log('Swipe detection setup on vessel-tiles');
+}
+
+animateVesselTransition(vessel, direction) {
+    const vesselTiles = document.getElementById('vessel-tiles');
+    if (!vesselTiles) return;
+    
+    // Create the new content
+    const newContent = this.createVesselTileHTML(vessel);
+    
+    // Get current content
+    const currentContent = vesselTiles.innerHTML;
+    
+    // Don't animate if content is the same
+    if (currentContent === newContent) return;
+    
+    // Create a temporary container for the new content
+    const tempContainer = document.createElement('div');
+    tempContainer.innerHTML = newContent;
+    tempContainer.style.position = 'absolute';
+    tempContainer.style.top = '0';
+    tempContainer.style.left = '0';
+    tempContainer.style.width = '100%';
+    tempContainer.style.height = '100%';
+    tempContainer.style.background = 'inherit';
+    
+    // Set initial position based on direction
+    if (direction === 'right') {
+        tempContainer.style.transform = 'translateX(100%)';
+    } else {
+        tempContainer.style.transform = 'translateX(-100%)';
+    }
+    
+    // Ensure parent has relative positioning for animation
+    const originalPosition = vesselTiles.style.position;
+    vesselTiles.style.position = 'relative';
+    vesselTiles.style.overflow = 'hidden';
+    
+    // Add the new content
+    vesselTiles.appendChild(tempContainer);
+    
+    // Force a reflow
+    tempContainer.offsetHeight;
+    
+    // Add transition to both containers
+    const currentChildren = Array.from(vesselTiles.children).filter(child => child !== tempContainer);
+    
+    // Set up transitions
+    tempContainer.style.transition = 'transform 0.3s ease-out';
+    currentChildren.forEach(child => {
+        child.style.transition = 'transform 0.3s ease-out';
+    });
+    
+    // Start animation
+    requestAnimationFrame(() => {
+        // Move new content to center
+        tempContainer.style.transform = 'translateX(0)';
+        
+        // Move old content out
+        currentChildren.forEach(child => {
+            if (direction === 'right') {
+                child.style.transform = 'translateX(-100%)';
+            } else {
+                child.style.transform = 'translateX(100%)';
+            }
+        });
+    });
+    
+    // Clean up after animation
+    setTimeout(() => {
+        vesselTiles.innerHTML = newContent;
+        vesselTiles.style.position = originalPosition;
+        vesselTiles.style.overflow = '';
+    }, 300);
+}
+
 setupMobileControls() {
-    // Auto toggle
+    // Auto/Scroll toggle with 3 states
     const autoBtn = document.getElementById('mobile-auto-btn');
     if (autoBtn) {
         autoBtn.addEventListener('click', () => {
@@ -1290,12 +1550,14 @@ setupMobileControls() {
         });
     }
     
-    // List toggle
+    // List/View toggle
     const listBtn = document.getElementById('mobile-list-btn');
     if (listBtn) {
         listBtn.addEventListener('click', () => {
             this.toggleMobileListView();
         });
+        // Initialize button text to show current state (starting in tile mode)
+        listBtn.textContent = 'Tile';
     }
     
     // Satellite toggle
@@ -1304,7 +1566,13 @@ setupMobileControls() {
         satelliteBtn.addEventListener('click', () => {
             this.toggleMobileSatellite();
         });
+        // Initialize button text to show current state (starting with roadmap)
+        satelliteBtn.textContent = 'Roadmap';
+        this.currentMapType = 'roadmap';
     }
+    
+    // Initialize button states
+    this.updateMobileControlStates();
 }
 
 showMobileElements() {
@@ -1380,22 +1648,37 @@ centerMapOnCurrentVessel() {
 }
 
 toggleCarouselAuto() {
-    this.carouselAutoEnabled = !this.carouselAutoEnabled;
-    
     const autoBtn = document.getElementById('mobile-auto-btn');
-    if (autoBtn) {
-        autoBtn.classList.toggle('active', this.carouselAutoEnabled);
-        const led = autoBtn.querySelector('.led');
-        if (led) {
-            led.classList.toggle('on', this.carouselAutoEnabled);
-        }
+    const listBtn = document.getElementById('mobile-list-btn');
+    
+    if (!autoBtn || !listBtn) return;
+    
+    // Check if we're in list mode - if so, don't allow changes
+    const isListMode = listBtn.classList.contains('active');
+    if (isListMode) {
+        return; // Don't allow scroll changes in list mode
     }
     
-    if (this.carouselAutoEnabled) {
-        this.startCarouselAutoAdvance();
-    } else {
+    // Cycle through Auto -> Manual -> Auto
+    const currentText = autoBtn.textContent.trim();
+    
+    if (currentText === 'Auto') {
+        // Switch to Manual
+        this.carouselAutoEnabled = false;
+        autoBtn.textContent = 'Manual';
+        autoBtn.classList.remove('auto');
+        autoBtn.classList.add('manual');
         this.stopCarouselAutoAdvance();
+    } else {
+        // Switch to Auto (from Manual or Off)
+        this.carouselAutoEnabled = true;
+        autoBtn.textContent = 'Auto';
+        autoBtn.classList.remove('manual', 'off');
+        autoBtn.classList.add('auto');
+        this.startCarouselAutoAdvance();
     }
+    
+    this.updateMobileControlStates();
 }
 
 updateCarouselDelay(seconds) {
@@ -1434,8 +1717,8 @@ toggleMobileListView() {
    const listBtn = document.getElementById('mobile-list-btn');
    const vesselTiles = document.getElementById('vessel-tiles');
    const vesselListView = document.getElementById('vessel-list-view');
-   const carouselPrev = document.getElementById('mobile-carousel-prev'); // Fixed selector
-   const carouselNext = document.getElementById('mobile-carousel-next'); // Fixed selector (removed -ctrl)
+   const carouselPrev = document.getElementById('mobile-carousel-prev');
+   const carouselNext = document.getElementById('mobile-carousel-next');
    
    if (!listBtn || !vesselTiles || !vesselListView) return;
    
@@ -1446,11 +1729,11 @@ toggleMobileListView() {
       vesselTiles.style.display = 'block';
       vesselListView.style.display = 'none';
       listBtn.classList.remove('active');
-      listBtn.innerHTML = '<span class="led"></span>List';
+      listBtn.textContent = 'Tile'; // Show current state (now in Tile mode)
       
       // Show carousel buttons
-      if (carouselPrev) carouselPrev.style.display = 'block';
-      if (carouselNext) carouselNext.style.display = 'block';
+      if (carouselPrev) carouselPrev.style.zIndex = 0;
+      if (carouselNext) carouselNext.style.zIndex = 0;
       
       // Resume carousel if auto is enabled
       if (this.carouselAutoEnabled) {
@@ -1466,15 +1749,15 @@ toggleMobileListView() {
       vesselTiles.style.display = 'none';
       vesselListView.style.display = 'block';
       listBtn.classList.add('active');
-      listBtn.innerHTML = '<span class="led on"></span>Tile';
+      listBtn.textContent = 'List'; // Show current state (now in List mode)
       
       // Hide carousel buttons in list view
       if (carouselPrev) {
-         carouselPrev.style.display = 'none';
+         carouselPrev.style.zIndex = -2;
          console.log('Hiding carousel prev button');
       }
       if (carouselNext) {
-         carouselNext.style.display = 'none';
+         carouselNext.style.zIndex= -2;
          console.log('Hiding carousel next button');
       }
       
@@ -1486,6 +1769,9 @@ toggleMobileListView() {
       
       console.log('Mobile: Switched to list view');
    }
+   
+   // Update control states after view change
+   this.updateMobileControlStates();
 }
 
 toggleMobileSatellite() {
@@ -1493,23 +1779,76 @@ toggleMobileSatellite() {
     
     if (!satelliteBtn || !this.map1) return;
     
-    const isActive = satelliteBtn.classList.contains('active');
+    // Define the cycle order
+    const mapTypes = ['roadmap', 'satellite', 'hybrid', 'terrain'];
     
-    if (isActive) {
-        // Switch to roadmap
-        this.map1.setMapTypeId('roadmap');
-        satelliteBtn.classList.remove('active');
-        satelliteBtn.innerHTML = '<span class="led"></span>Satellite';
-    } else {
-        // Switch to satellite
-        this.map1.setMapTypeId('satellite');
-        satelliteBtn.classList.add('active');
-        satelliteBtn.innerHTML = '<span class="led on"></span>Satellite';
+    // Find current index and get next map type
+    const currentIndex = mapTypes.indexOf(this.currentMapType);
+    const nextIndex = (currentIndex + 1) % mapTypes.length;
+    const nextMapType = mapTypes[nextIndex];
+    
+    // Apply the new map type
+    this.map1.setMapTypeId(nextMapType);
+    this.currentMapType = nextMapType;
+    
+    // Update button text to show current state
+    switch (nextMapType) {
+        case 'roadmap':
+            satelliteBtn.textContent = 'Roadmap';
+            satelliteBtn.classList.remove('active');
+            break;
+        case 'satellite':
+            satelliteBtn.textContent = 'Satellite';
+            satelliteBtn.classList.add('active');
+            break;
+        case 'hybrid':
+            satelliteBtn.textContent = 'Hybrid';
+            satelliteBtn.classList.add('active');
+            break;
+        case 'terrain':
+            satelliteBtn.textContent = 'Terrain';
+            satelliteBtn.classList.add('active');
+            break;
     }
+    
+    console.log(`Map type changed to: ${nextMapType}`);
 }
 
-
-// New method to generate list view with waypoint bands
+// New method to update mobile control states based on current view mode
+updateMobileControlStates() {
+    const listBtn = document.getElementById('mobile-list-btn');
+    const autoBtn = document.getElementById('mobile-auto-btn');
+    const delayFieldset = document.querySelector('.mobile-delay-control');
+    
+    if (!listBtn || !autoBtn || !delayFieldset) return;
+    
+    const isListMode = listBtn.classList.contains('active');
+    
+    // Remove all state classes
+    autoBtn.classList.remove('off', 'auto', 'manual');
+    delayFieldset.classList.remove('off', 'auto', 'manual');
+    
+    if (isListMode) {
+        // List mode: Scroll button is disabled (gray/off), Delay is disabled
+        autoBtn.textContent = 'Off';
+        autoBtn.classList.add('off');
+        autoBtn.disabled = true;
+        delayFieldset.classList.add('off');
+    } else {
+        // Tile mode: Scroll button is active, enable based on auto state
+        autoBtn.disabled = false;
+        
+        if (this.carouselAutoEnabled) {
+            autoBtn.textContent = 'Auto';
+            autoBtn.classList.add('auto');
+            delayFieldset.classList.add('auto'); // Blue background when auto
+        } else {
+            autoBtn.textContent = 'Manual';
+            autoBtn.classList.add('manual');
+            delayFieldset.classList.add('manual'); // Gray when manual
+        }
+    }
+}
 generateListViewWithWaypoints() {
     if (!this.mapMarkersConfig || !this.mapMarkersConfig.waypointLines) {
         // Fallback: just show vessels without waypoint organization
@@ -1776,6 +2115,104 @@ updateVesselListView() {
         this.setViewMode(viewMode);
     }
 
+    // Movement prediction methods for smooth vessel animation
+    startMovementPrediction() {
+        // Start prediction interval (every 1 second for smooth animation)
+        this.movementPredictionInterval = setInterval(() => {
+            this.predictMovement();
+        }, 250);
+        console.log('Started movement prediction for smooth vessel animation');
+    }
+
+    stopMovementPrediction() {
+        if (this.movementPredictionInterval) {
+            clearInterval(this.movementPredictionInterval);
+            this.movementPredictionInterval = null;
+            console.log('Stopped movement prediction');
+        }
+    }
+
+    predictMovement() {
+        // Only predict movement if Google Maps is loaded and we have vessels
+        if (!this.googleMapsLoaded || !this.liveScans.length) return;
+
+        let speed, distance, bearing, point;
+
+        // Loop through live vessels
+        this.liveScans.forEach((vessel) => {
+            // Skip if vessel not moving or has bogus position data
+            if (vessel.isMoving && (vessel.lat > 1) && (-vessel.lng > 1)) {
+                // Remove any non-numeric characters from speed & change to int
+                speed = parseInt(vessel.speed) || 0;
+                
+                // Multiply knots by 1.852 to get KPH
+                speed = speed * 1.852;
+                
+                // Ignore unrealistic speed reports
+                if (speed > 50) {
+                    return;
+                }
+                
+                // Divide KPH by 3600 to get kilometers traveled in one second
+                //distance = speed / 3600;
+
+                // Divide KPH by 7200 to get kilometers traveled in half a second
+                distance = speed / 7200;
+
+                // Divide KPH by 14400 to get kilometers traveled in a quarter second
+                distance = speed / 14400;
+                
+                // Clean course
+                bearing = parseInt(vessel.course) || 0;
+                
+                // Predict next point
+                point = this.calculateNewPositionFromBearingDistance(
+                    vessel.lat, 
+                    vessel.lng, 
+                    bearing, 
+                    distance
+                );
+
+                // Update map marker position (works for both AdvancedMarkerElement and legacy Marker)
+                if (vessel.map1marker) {
+                    const newPosition = new google.maps.LatLng(point[0], point[1]);
+                    vessel.map1marker.position = newPosition;
+                    
+                    // Update vessel object coordinates for next prediction
+                    vessel.lat = point[0];
+                    vessel.lng = point[1];
+                }
+            }
+        });
+    }
+
+    calculateNewPositionFromBearingDistance(lat, lng, bearing, distance) {
+        const R = 6371; // Earth Radius in Km
+        
+        // Convert to radians
+        const latRad = Math.PI / 180 * lat;
+        const lngRad = Math.PI / 180 * lng;
+        const bearingRad = Math.PI / 180 * bearing;
+        
+        // Calculate new latitude
+        const lat2 = Math.asin(
+            Math.sin(latRad) * Math.cos(distance / R) + 
+            Math.cos(latRad) * Math.sin(distance / R) * Math.cos(bearingRad)
+        );
+        
+        // Calculate new longitude
+        const lng2 = lngRad + Math.atan2(
+            Math.sin(bearingRad) * Math.sin(distance / R) * Math.cos(latRad),
+            Math.cos(distance / R) - Math.sin(latRad) * Math.sin(lat2)
+        );
+        
+        // Convert back to degrees
+        const rLat = 180 / Math.PI * lat2;
+        const rLng = 180 / Math.PI * lng2;
+        
+        return [parseFloat(rLat.toFixed(6)), parseFloat(rLng.toFixed(6))];
+    }
+
 }
 
 
@@ -1784,4 +2221,4 @@ updateVesselListView() {
 
 };
 
-//# sourceMappingURL=src_app_modules_maps_mjs.f8da46a4c15a1a8ab9ad.mjs.map
+//# sourceMappingURL=src_app_modules_maps_mjs.19f41b95839a82b2f693.mjs.map

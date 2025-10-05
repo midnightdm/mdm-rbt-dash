@@ -287,14 +287,12 @@ async initializeStateManager() {
             ({ MapsModule: ModuleClass } = await __webpack_require__.e(/*! import() */ "src_app_modules_maps_mjs").then(__webpack_require__.bind(__webpack_require__, /*! ./modules/maps.mjs */ "./src/app/modules/maps.mjs")));
             break;
         case 'activity':
-            // For now, create a placeholder until activity module exists
-            //this.showPlaceholderPage('activity');
-            //return;
+
             ({ ActivityModule: ModuleClass } = await __webpack_require__.e(/*! import() */ "src_app_modules_activity_mjs").then(__webpack_require__.bind(__webpack_require__, /*! ./modules/activity.mjs */ "./src/app/modules/activity.mjs")));
             break;
         case 'history':
-            this.showPlaceholderPage('history');
-            return;
+            ({ HistoryModule: ModuleClass } = await __webpack_require__.e(/*! import() */ "src_app_modules_history_mjs").then(__webpack_require__.bind(__webpack_require__, /*! ./modules/history.mjs */ "./src/app/modules/history.mjs")));
+            break;
         case 'waypoints':
             this.showPlaceholderPage('waypoints');
             return;
@@ -1086,7 +1084,7 @@ const viewManager = new ViewManager();
 /******/ 	// This function allow to reference async chunks
 /******/ 	__webpack_require__.u = (chunkId) => {
 /******/ 		// return url for filenames based on template
-/******/ 		return "js/chunks/" + chunkId + "." + {"src_app_modules_maps_mjs":"f8da46a4c15a1a8ab9ad","src_app_modules_activity_mjs":"960f8b61446629049586"}[chunkId] + ".mjs";
+/******/ 		return "js/chunks/" + chunkId + "." + {"src_app_modules_maps_mjs":"19f41b95839a82b2f693","src_app_modules_activity_mjs":"fece8f7c644d245a5010","src_app_modules_history_mjs":"fab87d26bb055f34285f"}[chunkId] + ".mjs";
 /******/ 	};
 /******/ })();
 /******/ 

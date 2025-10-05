@@ -1,108 +1,197 @@
-// src/app/modules/history.js
+// src/app/modules/history.mjs
 export class HistoryModule {
     constructor(app) {
         this.app = app;
+        this.vesselsData = new Map();
+        this.sortedVessels = [];
+        this.currentSort = { column: null, ascending: true };
     }
 
     async initialize() {
         console.log('Initializing History module');
         this.setupEventListeners();
+        this.updatePageContent();
+        await this.loadVesselData();
     }
 
+    // No sub-navigation for History page
     getSubNavigation() {
-        return [
-            { label: 'Search', action: 'search' },
-            { label: 'Favorites', action: 'favorites' },
-            { label: 'Recent', action: 'recent' }
-        ];
+        return null;
     }
 
-    handleSubNavAction(action) {
-        console.log(`History sub-nav action: ${action}`);
-        // Handle sub-navigation actions
+    updatePageContent() {
+        // Update the page header content
+        const pageHeader = document.querySelector('#history-page .page-header');
+        if (pageHeader) {
+            pageHeader.innerHTML = `
+                <p>The transponder-equipped vessels below passed through the region most recently on the date shown. Select a name to view its passage history.</p>
+            `;
+        }
     }
 
     setupEventListeners() {
-        const searchBtn = document.getElementById('search-btn');
-        const vesselSearch = document.getElementById('vessel-search');
-        
-        if (searchBtn && vesselSearch) {
-            searchBtn.addEventListener('click', () => {
-                this.searchVessel(vesselSearch.value);
-            });
-            
-            vesselSearch.addEventListener('keypress', (e) => {
-                if (e.key === 'Enter') {
-                    this.searchVessel(vesselSearch.value);
-                }
-            });
-        }
+        // Event delegation for sortable table headers
+        document.addEventListener('click', (e) => {
+            if (e.target.classList.contains('sortable-header')) {
+                const column = e.target.dataset.column;
+                this.sortTable(column);
+            }
+        });
     }
 
-    async searchVessel(query) {
-        console.log(`Searching for vessel: ${query}`);
-        const vesselHistory = document.getElementById('vessel-history');
-        
-        if (!query.trim()) {
-            vesselHistory.innerHTML = '<div class="placeholder">Enter a vessel name or MMSI to search</div>';
-            return;
-        }
-        
-        vesselHistory.innerHTML = '<div class="loading">Searching...</div>';
-        
+    async loadVesselData() {
+        const contentArea = document.querySelector('#history-page .content-area');
+        if (!contentArea) return;
+
+        // Show loading state
+        contentArea.innerHTML = '<div class="loading">Loading vessel data...</div>';
+
         try {
-            const response = await fetch(`/cgi/vessel-history.cgi?query=${encodeURIComponent(query)}&site=${this.app.siteID}`);
-            const data = await response.json();
+            const response = await fetch('https://mongorest.riverboattracker.com/passagelogs/last');
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
             
-            this.displaySearchResults(query, data);
+            const data = await response.json();
+            this.processVesselData(data);
+            this.renderTable();
+            
         } catch (error) {
-            console.error('Search error:', error);
-            vesselHistory.innerHTML = '<div class="error">Search failed. Please try again.</div>';
+            console.error('Error loading vessel data:', error);
+            contentArea.innerHTML = '<div class="error">Failed to load vessel data. Please try again later.</div>';
         }
     }
 
-    displaySearchResults(query, data) {
-        const vesselHistory = document.getElementById('vessel-history');
-        
-        if (!data || data.length === 0) {
-            vesselHistory.innerHTML = `
-                <div class="search-results">
-                    <h4>No results found for: "${query}"</h4>
-                    <p>Try searching with a different vessel name or MMSI number.</p>
-                </div>
-            `;
-            return;
+    processVesselData(data) {
+        this.vesselsData.clear();
+        this.sortedVessels = [];
+
+        for (const [mmsi, vessel] of Object.entries(data)) {
+            const vesselInfo = {
+                mmsi: vessel.id || mmsi,
+                type: vessel.type || 'Unknown',
+                name: vessel.name || 'Unknown Vessel',
+                date: vessel.date || 'Unknown',
+                image: vessel.image || ''
+            };
+            
+            this.vesselsData.set(mmsi, vesselInfo);
+            this.sortedVessels.push(vesselInfo);
         }
 
-        vesselHistory.innerHTML = `
-            <div class="search-results">
-                <h4>Search Results for: "${query}"</h4>
-                ${data.map(vessel => `
-                    <div class="vessel-result">
-                        <h5>${vessel.name || vessel.mmsi}</h5>
-                        <p>Last seen: ${this.formatTimestamp(vessel.last_seen)} at river mile ${vessel.location}</p>
-                        <button onclick="window.app.currentModule.loadVesselDetails('${vessel.mmsi}')">View Details</button>
-                    </div>
-                `).join('')}
+        // Set default sort to Name (ascending)
+        this.currentSort = { column: 'name', ascending: true };
+        
+        // Sort by name ascending
+        this.sortedVessels.sort((a, b) => {
+            const aValue = String(a.name).toLowerCase();
+            const bValue = String(b.name).toLowerCase();
+            
+            if (aValue < bValue) return -1;
+            if (aValue > bValue) return 1;
+            return 0;
+        });
+
+        console.log(`Loaded ${this.sortedVessels.length} vessels, sorted by name (ascending)`);
+    }
+
+    sortTable(column) {
+        if (this.currentSort.column === column) {
+            // Same column clicked, reverse the order
+            this.currentSort.ascending = !this.currentSort.ascending;
+        } else {
+            // New column clicked, default to ascending
+            this.currentSort.column = column;
+            this.currentSort.ascending = true;
+        }
+
+        this.sortedVessels.sort((a, b) => {
+            let aValue = a[column];
+            let bValue = b[column];
+
+            // Handle different data types
+            if (column === 'mmsi') {
+                aValue = parseInt(aValue) || 0;
+                bValue = parseInt(bValue) || 0;
+            } else if (column === 'date') {
+                aValue = new Date(aValue);
+                bValue = new Date(bValue);
+            } else {
+                aValue = String(aValue).toLowerCase();
+                bValue = String(bValue).toLowerCase();
+            }
+
+            let comparison = 0;
+            if (aValue < bValue) comparison = -1;
+            if (aValue > bValue) comparison = 1;
+
+            return this.currentSort.ascending ? comparison : -comparison;
+        });
+
+        this.renderTable();
+    }
+
+    renderTable() {
+        const contentArea = document.querySelector('#history-page .content-area');
+        if (!contentArea) return;
+
+        const tableHtml = `
+            <div class="vessels-table-container">
+                <table class="vessels-table">
+                    <thead>
+                        <tr>
+                            <th class="index-header">Index</th>
+                            <th class="sortable-header" data-column="type">
+                                Type ${this.getSortIndicator('type')}
+                            </th>
+                            <th class="sortable-header" data-column="name">
+                                Name ${this.getSortIndicator('name')}
+                            </th>
+                            <th class="sortable-header" data-column="mmsi">
+                                MMSI ${this.getSortIndicator('mmsi')}
+                            </th>
+                            <th class="sortable-header" data-column="date">
+                                Last Passage ${this.getSortIndicator('date')}
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${this.sortedVessels.map((vessel, index) => `
+                            <tr class="${index % 2 === 0 ? 'even-row' : 'odd-row'}">
+                                <td class="index-cell">${index + 1}</td>
+                                <td class="type-cell">${vessel.type}</td>
+                                <td class="name-cell">
+                                    <a href="#" class="vessel-name-link" data-mmsi="${vessel.mmsi}">
+                                        ${vessel.name}
+                                    </a>
+                                </td>
+                                <td class="mmsi-cell">${vessel.mmsi}</td>
+                                <td class="date-cell">${vessel.date}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
             </div>
         `;
+
+        contentArea.innerHTML = tableHtml;
     }
 
-    async loadVesselDetails(vesselId) {
-        console.log(`Loading details for vessel: ${vesselId}`);
-        // Implement detailed vessel view
-    }
-
-    formatTimestamp(timestamp) {
-        const date = new Date(timestamp);
-        return date.toLocaleString();
+    getSortIndicator(column) {
+        if (this.currentSort.column !== column) {
+            return '';
+        }
+        return this.currentSort.ascending ? ' ▲' : ' ▼';
     }
 
     onSiteChange(newSite) {
         console.log(`History module: Site changed to ${newSite}`);
+        // Reload data for new site if needed
     }
 
     cleanup() {
         console.log('Cleaning up History module');
+        this.vesselsData.clear();
+        this.sortedVessels = [];
     }
 }

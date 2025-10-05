@@ -276,14 +276,12 @@ async initializeStateManager() {
             ({ MapsModule: ModuleClass } = await import('./modules/maps.mjs'));
             break;
         case 'activity':
-            // For now, create a placeholder until activity module exists
-            //this.showPlaceholderPage('activity');
-            //return;
+
             ({ ActivityModule: ModuleClass } = await import('./modules/activity.mjs'));
             break;
         case 'history':
-            this.showPlaceholderPage('history');
-            return;
+            ({ HistoryModule: ModuleClass } = await import('./modules/history.mjs'));
+            break;
         case 'waypoints':
             this.showPlaceholderPage('waypoints');
             return;

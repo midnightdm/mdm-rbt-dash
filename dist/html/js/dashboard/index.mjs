@@ -30060,38 +30060,29 @@ const LiveScanModel = {
       o.mapLabel = this.lab[++this.labelIndex];
       
       if (google.maps.marker && google.maps.marker.AdvancedMarkerElement) {
-        // Use new AdvancedMarkerElement for all three maps
-        const createMarkerElement = () => {
-          const markerElement = document.createElement('div');
-          markerElement.innerHTML = `
-            <div style="position: relative; width: 55px; height: 55px;">
-              <div style="background: url('${icon.url}') ${-icon.origin.x}px ${-icon.origin.y}px; width: 55px; height: 55px; background-size: 330px 220px;"></div>
-              <div style="position: absolute; top: -20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.7); color: white; padding: 2px 6px; border-radius: 3px; font-size: 12px; font-weight: bold; white-space: nowrap;">
-                ${o.mapLabel}
-              </div>
-            </div>
-          `;
-          return markerElement;
-        };
+        // Map1 uses responsive content based on zoom, map2/map3 always use detailed markers
+        const map1Zoom = m1.getZoom();
+        const useDetailedForMap1 = map1Zoom >= 13;
         
         o.map1marker = new google.maps.marker.AdvancedMarkerElement({
           position: new google.maps.LatLng(43.116055, -94.679274),
           title: o.name,
-          content: createMarkerElement(),
+          content: useDetailedForMap1 ? this.createDetailedSVGMarker(o) : this.createSimpleLabelMarker(o),
           map: m1
         });
         
+        // Map2 and map3 always use detailed SVG markers (they're at zoom levels where icons are appropriate)
         o.map2marker = new google.maps.marker.AdvancedMarkerElement({
           position: new google.maps.LatLng(43.116055, -94.679274),
           title: o.name,
-          content: createMarkerElement(),
+          content: this.createDetailedSVGMarker(o),
           map: m2
         });
         
         o.map3marker = new google.maps.marker.AdvancedMarkerElement({
           position: new google.maps.LatLng(43.116055, -94.679274),
           title: o.name,
-          content: createMarkerElement(),
+          content: this.createDetailedSVGMarker(o),
           map: m3
         });
       } else {
@@ -30161,33 +30152,44 @@ const LiveScanModel = {
       o.map2marker.position = o.position;
       o.map3marker.position = o.position;
       
-      // Update icon/content based on marker type
-      const updateMarkerIcon = (marker) => {
-        if (marker.content) {
-          // AdvancedMarkerElement - update the content
-          const markerElement = document.createElement('div');
-          markerElement.innerHTML = `
-            <div style="position: relative; width: 55px; height: 55px;">
-              <div style="background: url('${icon.url}') ${-icon.origin.x}px ${-icon.origin.y}px; width: 55px; height: 55px; background-size: 330px 220px;"></div>
-              <div style="position: absolute; top: -20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.7); color: white; padding: 2px 6px; border-radius: 3px; font-size: 12px; font-weight: bold; white-space: nowrap;">
-                ${o.mapLabel}
-              </div>
-            </div>
-          `;
-          marker.content = markerElement;
-        } else {
-          // Legacy Marker - update icon
-          marker.setIcon({
-            url: icon.url,
-            origin: new google.maps.Point(icon.origin.x, icon.origin.y),
-            size: new google.maps.Size(icon.size.width, icon.size.height)
-          });
-        }
-      };
+      // Update markers - only map1 is responsive to zoom, map2/map3 always use detailed markers
+      if (o.map1marker.content) {
+        // AdvancedMarkerElement map1 - responsive content
+        const currentZoom = m1.getZoom();
+        const useDetailedMarkers = currentZoom >= 13;
+        
+        o.map1marker.content = useDetailedMarkers 
+          ? this.createDetailedSVGMarker(o)
+          : this.createSimpleLabelMarker(o);
+      } else {
+        // Legacy Marker map1 - update icon
+        o.map1marker.setIcon({
+          url: icon.url,
+          origin: new google.maps.Point(icon.origin.x, icon.origin.y),
+          size: new google.maps.Size(icon.size.width, icon.size.height)
+        });
+      }
       
-      updateMarkerIcon(o.map1marker);
-      updateMarkerIcon(o.map2marker);
-      updateMarkerIcon(o.map3marker);
+      // Map2 and map3 always use detailed SVG markers (update content/icon for watched status changes)
+      if (o.map2marker.content) {
+        o.map2marker.content = this.createDetailedSVGMarker(o);
+      } else {
+        o.map2marker.setIcon({
+          url: icon.url,
+          origin: new google.maps.Point(icon.origin.x, icon.origin.y),
+          size: new google.maps.Size(icon.size.width, icon.size.height)
+        });
+      }
+      
+      if (o.map3marker.content) {
+        o.map3marker.content = this.createDetailedSVGMarker(o);
+      } else {
+        o.map3marker.setIcon({
+          url: icon.url,
+          origin: new google.maps.Point(icon.origin.x, icon.origin.y),
+          size: new google.maps.Size(icon.size.width, icon.size.height)
+        });
+      }
       //o.map1marker.setMap(m1)
       //o.map2marker.setMap(m2)
 
@@ -30245,6 +30247,7 @@ const LiveScanModel = {
     }
     
     const polylines = {};
+    this.infoWindow = new google.maps.InfoWindow();
     
     this.mapMarkersConfig.waypointLines.forEach(line => {
       // Create polylines for each map
@@ -30253,6 +30256,17 @@ const LiveScanModel = {
         strokeColor: line.strokeColor,
         strokeWeight: line.strokeWeight
       });
+
+      polylines[line.name + '1'].addListener('mouseover', (e)=>{
+        this.infoWindow.setContent(line.label);
+        this.infoWindow.setPosition(e.latLng);
+        this.infoWindow.open(this.map1);    
+      });
+
+      polylines[line.name + '1'].addListener('mouseout', ()=>{
+        this.infoWindow.close();
+      }); 
+
       
       polylines[line.name + '2'] = new google.maps.Polyline({
         path: line.path,
@@ -30286,6 +30300,52 @@ const LiveScanModel = {
          }
       }
    },
+
+  // Create simple label marker content for low zoom levels
+  createSimpleLabelMarker(vessel) {
+    const textColor = vessel.typeIsWatched ? 'yellow' : 'cyan'; // Gold for watched, cyan for normal
+    const bgColor = '#000000'; // Black text
+    
+    const markerElement = document.createElement('div');
+    markerElement.innerHTML = `
+      <div class="vessel-simple-marker" style="
+        background: ${bgColor};
+        color: ${textColor};
+        width: 18px;
+        height: 18px;
+        border-radius: 2px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: bold;
+        border: 1px solid #000;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+        font-family: 'Merriweather Sans', sans-serif;
+      ">${vessel.mapLabel}</div>
+    `;
+    return markerElement;
+  },
+
+  // Create detailed SVG marker content for high zoom levels
+  createDetailedSVGMarker(vessel) {
+    const fillColor = vessel.typeIsWatched ? 'yellow' : 'cyan';
+    
+    const markerElement = document.createElement('div');
+    markerElement.innerHTML = `
+      <div class="vessel-marker ${vessel.typeIsWatched ? 'watched' : 'normal'}">
+        <div class="vessel-icon" style="transform: rotate(${vessel.course}deg); transform-origin: center;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="60" viewBox="10 0 20 60">
+            <polygon points="20,0 10,20 10,60 30,60 30,20" fill="${fillColor}" stroke="black" stroke-width="2"/>
+            <text x="20" y="40" text-anchor="middle" font-size="14" font-weight="bold" fill="black" transform="rotate(${360 - vessel.course}, 20, 35)">${vessel.mapLabel}</text>
+          </svg>
+        </div>
+      </div>
+    `;
+    return markerElement;
+  },
+
+
 
   async initalizeMap(mapCenter, zoom = null) {
     // Use provided zoom or fall back to starterData zoom
@@ -30372,14 +30432,7 @@ const LiveScanModel = {
                 strokeWeight: 2,
                 map: this.map1
             });
-         polyline.addListener('mouseover', (e)=>{
-            this.infoWindow.setContent(label);
-            this.infoWindow.setPosition(e.latLng);
-            this.infoWindow.open(this.map1);    
-         });
-         polyline.addListener('mouseout', ()=>{
-            this.infoWindow.close();
-         });   
+  
          this.mileMarkersList1.push(polyline);
         
          this.mileMarkersList2.push(
@@ -30528,7 +30581,28 @@ const LiveScanModel = {
         
         this.mileMarkerLabels3.push(markerLabel3)  
       }
-      this.map1.addListener('zoom_changed', this.toggleMarkerLabels.bind(this));      
+      this.map1.addListener('zoom_changed', () => {
+        // Use requestAnimationFrame for immediate, smooth updates
+        requestAnimationFrame(() => {
+          const zoom = this.map1.getZoom();
+          
+          // Update mile marker labels
+          this.toggleMarkerLabels();
+          
+          // Update vessel markers on map1 only (map2/map3 always use detailed markers)
+          const useDetailedMarkers = zoom >= 13;
+          
+          if (typeof liveScans !== 'undefined' && liveScans.length) {
+            liveScans.forEach(vessel => {
+              if (vessel.map1marker && vessel.map1marker.content) {
+                vessel.map1marker.content = useDetailedMarkers 
+                  ? this.createDetailedSVGMarker(vessel)
+                  : this.createSimpleLabelMarker(vessel);
+              }
+            });
+          }
+        });
+      });      
     }
     google.maps.event.addListener(this.infoWindow, 'domready', () => {
       //Style in infoWindow to look like a mile marker sign.
@@ -30788,6 +30862,8 @@ liveScanModel.initRegion();
 console.log("bundle.js post load liveScanModel.starterData:", liveScanModel.starterData)
 
 let liveScans     = [];
+// Movement prediction interval for smooth vessel animation (separate from main 1-second loop)
+let movementPredictionInterval = null;
   //Load initial data (except liveScans which needs maps to be initialized first)
   fetchWebcamSources();
   fetchDashboardSites();
@@ -31757,6 +31833,9 @@ async function initLiveScan(rotateTransponders=true) {
   // Load initial live scan data now that maps are initialized
   await updateLiveScanData();
   
+  // Start movement prediction for smooth vessel animation (separate from main loop)
+  startMovementPrediction();
+  
   /*   *   *   *   *   *   *   *   *   *   *  *  *  *
    *                                                *
    * Begin a 60 sec master clock for loop control   *
@@ -31847,8 +31926,6 @@ async function initLiveScan(rotateTransponders=true) {
     }
     //Every 1 sec advance clock 
     liveScanModel.tock++;
-    //Advance moving vessel icons predictively
-    predictMovement()
     //Test for time triggers
     
     now = getTime();
@@ -32507,7 +32584,23 @@ function loadSavedTracker() {
   
 }
 
+// Start movement prediction with 250ms interval for smooth animation
+function startMovementPrediction() {
+  // Start prediction interval (every 250ms for smooth animation)
+  movementPredictionInterval = setInterval(() => {
+    predictMovement();
+  }, 250);
+  console.log('Started movement prediction for smooth vessel animation');
+}
 
+// Stop movement prediction interval
+function stopMovementPrediction() {
+  if (movementPredictionInterval) {
+    clearInterval(movementPredictionInterval);
+    movementPredictionInterval = null;
+    console.log('Stopped movement prediction');
+  }
+}
 
 function predictMovement() {
   //console.log('predictMovement()')
@@ -32527,7 +32620,11 @@ function predictMovement() {
         return;
       }
       //Divide KPH by 3600 to get kilometers traveled in one second
-      distance = speed / 3600;
+      //distance = speed / 3600;
+
+      // Divide KPH by 14400 to get kilometers traveled in a quarter second (250ms)
+      distance = speed / 14400;
+
       //Clean course 
       bearing = parseInt(o.course);
       //Predict next point
