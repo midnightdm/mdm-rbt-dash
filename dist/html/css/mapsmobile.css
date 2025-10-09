@@ -1,3 +1,125 @@
+/* Mobile hamburger menu styling */
+@media screen and (max-width: 768px) {
+    /* Hamburger button in mobile-site-info */
+    .mobile-hamburger {
+        background: none !important;
+        border: none !important;
+        color: white !important;
+        font-size: 18px !important;
+        padding: 8px !important;
+        cursor: pointer !important;
+        margin-right: 10px !important;
+        border-radius: 4px !important;
+        transition: background-color 0.2s ease !important;
+    }
+    
+    .mobile-hamburger:hover {
+        background-color: rgba(255, 255, 255, 0.1) !important;
+    }
+    
+    /* Mobile slide-out menu */
+    .mobile-slide-menu {
+        position: fixed !important;
+        top: 0 !important;
+        left: -300px !important; /* Hidden by default */
+        width: 280px !important;
+        height: 100vh !important;
+        background-color: #2c3e50 !important;
+        z-index: 9999 !important;
+        transition: left 0.3s ease !important;
+        box-shadow: 2px 0 10px rgba(0, 0, 0, 0.3) !important;
+    }
+    
+    /* Menu open state */
+    .mobile-slide-menu.open {
+        left: 0 !important;
+    }
+    
+    /* Menu header */
+    .mobile-slide-header {
+        background-color: #34495e !important;
+        padding: 15px 20px !important;
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+    }
+    
+    .mobile-slide-header h3 {
+        color: white !important;
+        margin: 0 !important;
+        font-size: 18px !important;
+        font-weight: bold !important;
+    }
+    
+    .mobile-slide-close {
+        background: none !important;
+        border: none !important;
+        color: white !important;
+        font-size: 18px !important;
+        cursor: pointer !important;
+        padding: 5px !important;
+        border-radius: 3px !important;
+        transition: background-color 0.2s ease !important;
+    }
+    
+    .mobile-slide-close:hover {
+        background-color: rgba(255, 255, 255, 0.1) !important;
+    }
+    
+    /* Menu content */
+    .mobile-slide-content {
+        padding: 10px 0 !important;
+    }
+    
+    .mobile-slide-nav-btn {
+        width: 100% !important;
+        background: none !important;
+        border: none !important;
+        color: white !important;
+        text-align: left !important;
+        padding: 15px 20px !important;
+        font-size: 16px !important;
+        cursor: pointer !important;
+        transition: background-color 0.2s ease !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 12px !important;
+    }
+    
+    .mobile-slide-nav-btn:hover {
+        background-color: rgba(255, 255, 255, 0.1) !important;
+    }
+    
+    .mobile-slide-nav-btn.active {
+        background-color: #3498db !important;
+    }
+    
+    .mobile-slide-nav-btn i {
+        width: 20px !important;
+        text-align: center !important;
+    }
+    
+    /* Overlay when menu is open */
+    .mobile-slide-overlay {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        background-color: rgba(0, 0, 0, 0.5) !important;
+        z-index: 9998 !important;
+        opacity: 0 !important;
+        visibility: hidden !important;
+        transition: opacity 0.3s ease, visibility 0.3s ease !important;
+    }
+    
+    .mobile-slide-overlay.open {
+        opacity: 1 !important;
+        visibility: visible !important;
+    }
+}
+
 /* Mobile vessel tiles - ensure visibility */
 @media screen and (max-width: 768px) {
     #vessel-tiles {
@@ -6,6 +128,8 @@
         overflow: visible !important;
         max-height: none !important;
         min-height: 200px !important;
+        position: relative;
+        z-index: 2; /* Above buttons to cover them partially */
     }
     
     .vessel-card {
@@ -15,23 +139,83 @@
         min-width: none !important;
         margin: 0 auto 1rem auto !important;
         flex: none !important;
+        position: relative;
+        z-index: 2; /* Same as vessel-tiles */
     }
     
-    /* Ensure mobile carousel area is visible */
+    /* Mobile carousel area with relative positioning for button containers */
     .vessel-display {
+        position: relative !important; /* Create positioning context */
         min-height: 300px !important;
         padding: 1rem !important;
         overflow: visible !important;
     }
     
-    /* Mobile carousel buttons positioning */
+    /* Navigation button containers - these become the full clickable areas */
     #mobile-carousel-prev,
     #mobile-carousel-next {
-        /* position: absolute !important;
-        top: 50% !important;
-        transform: translateY(-50%) !important;*/
-        z-index: 0 !important; 
-        display: block !important;
+        position: absolute !important;
+        top: 0 !important;
+        bottom: 0 !important; /* Full height clickable area */
+        width: 70px !important; /* Wider clickable zone */
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        z-index: 3 !important;
+        pointer-events: auto !important;
+        background-color: rgba(0, 0, 0, 0.05) !important; /* Very subtle background */
+        cursor: pointer !important; /* Show it's clickable */
+        transition: background-color 0.2s ease !important;
+    }
+    
+    /* Hover effect for the entire clickable area */
+    #mobile-carousel-prev:hover,
+    #mobile-carousel-next:hover {
+        background-color: rgba(0, 0, 0, 0.1) !important;
+    }
+    
+    /* Position left and right navigation areas */
+    #mobile-carousel-prev {
+        left: 0 !important; /* Full left edge */
+    }
+    
+    #mobile-carousel-next {
+        right: 0 !important; /* Full right edge */
+    }
+    
+    /* Vessel tiles with margins to avoid overlap with wider navigation areas */
+    #vessel-tiles {
+        margin: 0 75px !important; /* Leave space for 70px navigation areas + 5px margin */
+        padding: 1rem !important;
+    }
+    
+    /* Style the actual button elements - now just for visual arrow display */
+    #carousel-prev,
+    #carousel-next {
+        pointer-events: none !important; /* Parent container handles clicks */
+        user-select: none !important;
+        background: none !important; /* Remove background - parent handles it */
+        color: rgba(0, 0, 0, 0.6) !important; /* Dark gray arrows */
+        border: none !important; /* Remove border */
+        border-radius: 0 !important; /* Remove any circular styling */
+        width: 100% !important; /* Full width of container */
+        height: 100% !important; /* Full height of container */
+        display: flex !important;
+        align-items: center !important; /* Center vertically */
+        justify-content: center !important; /* Center horizontally */
+        font-size: 8rem !important; /* Much larger - close to card height */
+        font-weight: bold !important;
+        line-height: 1 !important;
+        text-shadow: 0 2px 4px rgba(255, 255, 255, 0.8) !important; /* White shadow for contrast */
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+    
+    /* Make arrows more visible on hover of parent container */
+    #mobile-carousel-prev:hover #carousel-prev,
+    #mobile-carousel-next:hover #carousel-next {
+        color: rgba(0, 0, 0, 0.8) !important;
+        text-shadow: 0 3px 6px rgba(255, 255, 255, 0.9) !important;
     }
     
     
@@ -232,8 +416,8 @@
     .mobile-carousel-controls {
         position: absolute;
         top: 45%;
-        transform: translateY(-6rem);
-        z-index: -1;
+        transform: translateY(-2rem);
+        z-index: 0;
     }
     
 
@@ -419,18 +603,8 @@
         font-size: 0.65rem !important;
         font-weight: bold !important;
     }
-   #mobile-carousel-next {
-       transform: translateY(-6rem);
-       right: 0;
-   }
-
-   #mobile-carousel-prev {
-       left: 0;
-    }
-
+    
 }
-
-
 
     /* Touch feedback for vessel tiles on mobile */
     #vessel-tiles {
@@ -441,12 +615,12 @@
         -ms-user-select: none !important;
     }
     
-    /* Add subtle visual feedback during touch */
-    #vessel-tiles:active {
+    /* Touch feedback disabled to prevent visual twitching during carousel navigation */
+    /* #vessel-tiles:active {
         opacity: 0.95 !important;
         transform: scale(0.999) !important;
         transition: opacity 0.1s ease, transform 0.1s ease !important;
-    }
+    } */
     
     /* Mobile views */
 @media screen and (max-width: 768px) {

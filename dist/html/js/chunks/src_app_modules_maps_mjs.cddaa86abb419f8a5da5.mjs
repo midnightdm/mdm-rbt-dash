@@ -1296,53 +1296,256 @@ detectMobileLayout() {
 }
 
 setupMobileLayout() {
-    if (this.detectMobileLayout()) {
+    const isMobile = this.detectMobileLayout();
+    console.log('setupMobileLayout called, isMobile:', isMobile);
+    
+    if (isMobile) {
+        console.log('Setting up mobile navigation...');
         this.setupMobileNavigation();
+        console.log('Setting up mobile carousel...');
         this.setupMobileCarousel();
+        console.log('Setting up mobile controls...');
         this.setupMobileControls();
+        console.log('Showing mobile elements...');
         this.showMobileElements();
+        console.log('Mobile layout setup complete');
+    } else {
+        console.log('Not mobile layout - skipping mobile setup');
     }
 }
 
 setupMobileNavigation() {
+    // Existing mobile menu toggle functionality
     const hamburgerBtn = document.getElementById('mobile-menu-toggle');
     const mobileMenu = document.getElementById('mobile-menu');
     const overlay = document.getElementById('mobile-overlay');
     
-    if (!hamburgerBtn || !mobileMenu || !overlay) return;
-    
-    hamburgerBtn.addEventListener('click', () => {
-        mobileMenu.classList.toggle('open');
-        overlay.style.display = mobileMenu.classList.contains('open') ? 'block' : 'none';
-    });
-    
-    overlay.addEventListener('click', () => {
-        mobileMenu.classList.remove('open');
-        overlay.style.display = 'none';
-    });
-    
-    // Close menu when nav items are clicked
-    document.querySelectorAll('#mobile-menu .nav-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
+    if (hamburgerBtn && mobileMenu && overlay) {
+        hamburgerBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('open');
+            overlay.style.display = mobileMenu.classList.contains('open') ? 'block' : 'none';
+        });
+        
+        overlay.addEventListener('click', () => {
             mobileMenu.classList.remove('open');
             overlay.style.display = 'none';
         });
-    });
-}
-
-setupMobileCarousel() {
-    const prevBtn = document.getElementById('mobile-carousel-prev');
-    const nextBtn = document.getElementById('mobile-carousel-next');
-    
-    if (prevBtn) {
-        prevBtn.addEventListener('click', () => {
-            this.previousCarouselVessel();
+        
+        // Close menu when nav items are clicked
+        document.querySelectorAll('#mobile-menu .nav-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                mobileMenu.classList.remove('open');
+                overlay.style.display = 'none';
+            });
         });
     }
     
-    if (nextBtn) {
-        nextBtn.addEventListener('click', () => {
-            this.nextCarouselVessel();
+    // New hamburger slide menu functionality
+    this.setupHamburgerMenu();
+}
+
+setupHamburgerMenu() {
+    const hamburgerBtn = document.getElementById('mobile-hamburger');
+    const slideMenu = document.getElementById('mobile-slide-menu');
+    const slideOverlay = document.getElementById('mobile-slide-overlay');
+    const closeBtn = document.getElementById('mobile-slide-close');
+    
+    if (!hamburgerBtn || !slideMenu || !slideOverlay || !closeBtn) {
+        console.log('Hamburger menu elements not found');
+        return;
+    }
+    
+    console.log('Setting up hamburger slide menu');
+    
+    // Open menu function
+    const openMenu = () => {
+        slideMenu.classList.add('open');
+        slideOverlay.classList.add('open');
+        document.body.style.overflow = 'hidden'; // Prevent background scrolling
+    };
+    
+    // Close menu function
+    const closeMenu = () => {
+        slideMenu.classList.remove('open');
+        slideOverlay.classList.remove('open');
+        document.body.style.overflow = ''; // Restore scrolling
+    };
+    
+    // Hamburger button click
+    hamburgerBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        console.log('Hamburger button clicked');
+        openMenu();
+    });
+    
+    // Close button click
+    closeBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        console.log('Close button clicked');
+        closeMenu();
+    });
+    
+    // Overlay click
+    slideOverlay.addEventListener('click', () => {
+        console.log('Overlay clicked');
+        closeMenu();
+    });
+    
+    // Navigation button clicks
+    document.querySelectorAll('.mobile-slide-nav-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const page = btn.getAttribute('data-page');
+            console.log('Navigation clicked:', page);
+            
+            // Update active state
+            document.querySelectorAll('.mobile-slide-nav-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            
+            // Navigate to page (trigger the same navigation as main nav)
+            if (window.app && window.app.showPage) {
+                window.app.showPage(page);
+            }
+            
+            // Close menu
+            closeMenu();
+        });
+    });
+    
+    // Swipe to close functionality
+    this.setupSwipeToClose(slideMenu, closeMenu);
+}
+
+setupSwipeToClose(slideMenu, closeMenu) {
+    let startX = 0;
+    let startTime = 0;
+    
+    const handleTouchStart = (e) => {
+        if (e.touches.length !== 1) return;
+        startX = e.touches[0].clientX;
+        startTime = Date.now();
+    };
+    
+    const handleTouchEnd = (e) => {
+        if (e.changedTouches.length !== 1 || startX === 0) return;
+        
+        const endX = e.changedTouches[0].clientX;
+        const endTime = Date.now();
+        const deltaX = endX - startX;
+        const deltaTime = endTime - startTime;
+        
+        // Reset values
+        startX = 0;
+        startTime = 0;
+        
+        // Check for left swipe (deltaX negative, fast, and significant distance)
+        if (deltaX < -50 && deltaTime < 300) {
+            console.log('Left swipe detected - closing menu');
+            closeMenu();
+        }
+    };
+    
+    slideMenu.addEventListener('touchstart', handleTouchStart, { passive: true });
+    slideMenu.addEventListener('touchend', handleTouchEnd, { passive: true });
+}
+
+setupMobileCarousel() {
+    console.log('setupMobileCarousel called');
+    
+    // Add small delay to ensure DOM elements are available
+    setTimeout(() => {
+        const prevContainer = document.getElementById('mobile-carousel-prev'); // Target the container
+        const nextContainer = document.getElementById('mobile-carousel-next'); // Target the container
+        const prevBtn = document.getElementById('carousel-prev'); // For display check
+        const nextBtn = document.getElementById('carousel-next'); // For display check
+        
+        console.log('Setting up mobile carousel (delayed), elements found:', {
+            prevContainer: !!prevContainer,
+            nextContainer: !!nextContainer,
+            prevBtn: !!prevBtn,
+            nextBtn: !!nextBtn
+        });
+        
+        if (prevContainer) {
+            console.log('Setting up prev container event handler');
+            // Remove any existing event listeners to prevent duplicates
+            if (this.handlePrevClick) {
+                prevContainer.removeEventListener('click', this.handlePrevClick);
+            }
+            
+            // Use a bound method to ensure 'this' context
+            this.handlePrevClick = this.handlePrevButtonClick.bind(this);
+            prevContainer.addEventListener('click', this.handlePrevClick);
+            
+            // Test element positioning
+            const rect = prevContainer.getBoundingClientRect();
+            console.log('Prev container position:', rect);
+        }
+        
+        if (nextContainer) {
+            console.log('Setting up next container event handler');
+            // Remove any existing event listeners to prevent duplicates
+            if (this.handleNextClick) {
+                nextContainer.removeEventListener('click', this.handleNextClick);
+            }
+            
+            // Use a bound method to ensure 'this' context
+            this.handleNextClick = this.handleNextButtonClick.bind(this);
+            nextContainer.addEventListener('click', this.handleNextClick);
+            
+            // Test element positioning
+            const rect = nextContainer.getBoundingClientRect();
+            console.log('Next container position:', rect);
+        }
+        
+        // Set initial button visibility based on current state
+        if (this.liveScans && this.liveScans.length > 0) {
+            console.log('Calling updateMobileCarouselDisplay from setup');
+            this.updateMobileCarouselDisplay();
+        }
+        
+        console.log('Mobile carousel setup completed successfully');
+        
+        // Add a programmatic click test after a delay
+        setTimeout(() => {
+            const testPrevBtn = document.getElementById('mobile-carousel-prev');
+            if (testPrevBtn) {
+                console.log('Testing programmatic click on prev button...');
+                testPrevBtn.click();
+            }
+        }, 2000);
+    }, 100);
+}
+
+// Separate methods for button click handling to ensure proper context
+handlePrevButtonClick(e) {
+    console.log('Previous button clicked - event fired!');
+    e.preventDefault();
+    e.stopPropagation();
+    this.previousCarouselVessel();
+}
+
+handleNextButtonClick(e) {
+    console.log('Next button clicked - event fired!');
+    e.preventDefault();
+    e.stopPropagation();
+    this.nextCarouselVessel();
+}
+
+// Backup method to ensure carousel setup happens after DOM is ready
+ensureCarouselSetup() {
+    console.log('ensureCarouselSetup called as backup');
+    
+    const prevBtn = document.getElementById('carousel-prev');
+    const nextBtn = document.getElementById('carousel-next');
+    
+    if ((prevBtn || nextBtn) && !this.carouselSetupComplete) {
+        console.log('Buttons found, running carousel setup');
+        this.setupMobileCarousel();
+        this.carouselSetupComplete = true;
+    } else {
+        console.log('Carousel setup not needed:', {
+            buttonsExist: !!(prevBtn || nextBtn),
+            alreadySetup: this.carouselSetupComplete
         });
     }
 }
@@ -1593,22 +1796,58 @@ showMobileElements() {
 
 // Carousel methods
 previousCarouselVessel() {
-    if (this.liveScans.length === 0) return;
+    console.log('previousCarouselVessel called, vessels:', this.liveScans.length);
     
+    if (this.liveScans.length === 0) {
+        console.log('No vessels available for navigation');
+        return;
+    }
+    
+    // Only navigate if we're in tile view (not list view)
+    const listBtn = document.getElementById('mobile-list-btn');
+    const isListActive = listBtn && listBtn.classList.contains('active');
+    console.log('List button state - exists:', !!listBtn, 'active:', isListActive);
+    
+    if (isListActive) {
+        console.log('Carousel navigation blocked: currently in list view');
+        return;
+    }
+    
+    const oldIndex = this.currentCarouselIndex;
     this.currentCarouselIndex = this.currentCarouselIndex > 0 
         ? this.currentCarouselIndex - 1 
         : this.liveScans.length - 1;
+    
+    console.log(`Carousel navigation: ${oldIndex} -> ${this.currentCarouselIndex}`);
     
     this.updateMobileCarouselDisplay();
     this.centerMapOnCurrentVessel();
 }
 
 nextCarouselVessel() {
-    if (this.liveScans.length === 0) return;
+    console.log('nextCarouselVessel called, vessels:', this.liveScans.length);
     
+    if (this.liveScans.length === 0) {
+        console.log('No vessels available for navigation');
+        return;
+    }
+    
+    // Only navigate if we're in tile view (not list view)
+    const listBtn = document.getElementById('mobile-list-btn');
+    const isListActive = listBtn && listBtn.classList.contains('active');
+    console.log('List button state - exists:', !!listBtn, 'active:', isListActive);
+    
+    if (isListActive) {
+        console.log('Carousel navigation blocked: currently in list view');
+        return;
+    }
+    
+    const oldIndex = this.currentCarouselIndex;
     this.currentCarouselIndex = this.currentCarouselIndex < this.liveScans.length - 1 
         ? this.currentCarouselIndex + 1 
         : 0;
+    
+    console.log(`Carousel navigation: ${oldIndex} -> ${this.currentCarouselIndex}`);
     
     this.updateMobileCarouselDisplay();
     this.centerMapOnCurrentVessel();
@@ -1617,24 +1856,55 @@ nextCarouselVessel() {
 updateMobileCarouselDisplay() {
     if (!this.detectMobileLayout() || this.liveScans.length === 0) return;
     
+    console.log('Updating mobile carousel with', this.liveScans.length, 'vessels');
+    
+    // Ensure carousel setup has happened
+    this.ensureCarouselSetup();
+    
     const currentVessel = this.liveScans[this.currentCarouselIndex];
     if (!currentVessel) return;
     
     // Update vessel tiles to show only current vessel
     const vesselTiles = document.getElementById('vessel-tiles');
     if (vesselTiles) {
-        vesselTiles.innerHTML = this.createVesselCard(currentVessel);
-        this.setupVesselCardEvents();
+        const newHTML = this.createVesselCard(currentVessel);
+        // Only update DOM if content actually changed to prevent visual twitching
+        if (vesselTiles.innerHTML !== newHTML) {
+            vesselTiles.innerHTML = newHTML;
+            this.setupVesselCardEvents();
+        }
     }
     
-    // Show/hide carousel buttons based on vessel count
-    const prevBtn = document.getElementById('mobile-carousel-prev');
-    const nextBtn = document.getElementById('mobile-carousel-next');
+    // Show/hide carousel buttons based on vessel count and current view mode
+    const prevContainer = document.getElementById('mobile-carousel-prev');
+    const nextContainer = document.getElementById('mobile-carousel-next');
+    const listBtn = document.getElementById('mobile-list-btn');
     
-    if (prevBtn && nextBtn) {
-        const showButtons = this.liveScans.length > 1;
-        prevBtn.style.display = showButtons ? 'block' : 'none';
-        nextBtn.style.display = showButtons ? 'block' : 'none';
+    console.log('Button visibility check:', {
+        prevContainer: !!prevContainer,
+        nextContainer: !!nextContainer,
+        listBtn: !!listBtn,
+        listBtnActive: listBtn ? listBtn.classList.contains('active') : 'N/A',
+        vesselCount: this.liveScans.length
+    });
+    
+    if (prevContainer && nextContainer) {
+        // Only show buttons if we have multiple vessels AND we're in tile view (not list view)
+        const isInTileView = !listBtn || !listBtn.classList.contains('active');
+        const showButtons = this.liveScans.length > 1 && isInTileView;
+        
+        console.log(`Button decision: tileView=${isInTileView}, multipleVessels=${this.liveScans.length > 1}, showing=${showButtons}`);
+        
+        // Use setProperty with !important to override CSS !important rules
+        if (showButtons) {
+            prevContainer.style.setProperty('display', 'block', 'important');
+            nextContainer.style.setProperty('display', 'block', 'important');
+        } else {
+            prevContainer.style.setProperty('display', 'none', 'important');
+            nextContainer.style.setProperty('display', 'none', 'important');
+        }
+        
+        console.log(`Carousel buttons: vessels=${this.liveScans.length}, tileView=${isInTileView}, showing=${showButtons}`);
     }
 }
 
@@ -1717,8 +1987,8 @@ toggleMobileListView() {
    const listBtn = document.getElementById('mobile-list-btn');
    const vesselTiles = document.getElementById('vessel-tiles');
    const vesselListView = document.getElementById('vessel-list-view');
-   const carouselPrev = document.getElementById('mobile-carousel-prev');
-   const carouselNext = document.getElementById('mobile-carousel-next');
+   const carouselPrev = document.getElementById('mobile-carousel-prev'); // Container div
+   const carouselNext = document.getElementById('mobile-carousel-next'); // Container div
    
    if (!listBtn || !vesselTiles || !vesselListView) return;
    
@@ -1731,9 +2001,7 @@ toggleMobileListView() {
       listBtn.classList.remove('active');
       listBtn.textContent = 'Tile'; // Show current state (now in Tile mode)
       
-      // Show carousel buttons
-      if (carouselPrev) carouselPrev.style.zIndex = 0;
-      if (carouselNext) carouselNext.style.zIndex = 0;
+      // Button visibility will be handled by updateMobileCarouselDisplay
       
       // Resume carousel if auto is enabled
       if (this.carouselAutoEnabled) {
@@ -1742,6 +2010,9 @@ toggleMobileListView() {
       
       // Resume mobile carousel map centering
       this.centerMapOnCurrentVessel();
+      
+      // Update carousel display to set proper button visibility
+      this.updateMobileCarouselDisplay();
       
       console.log('Mobile: Switched to tile view (carousel)');
    } else {
@@ -1753,11 +2024,11 @@ toggleMobileListView() {
       
       // Hide carousel buttons in list view
       if (carouselPrev) {
-         carouselPrev.style.zIndex = -2;
+         carouselPrev.style.setProperty('display', 'none', 'important');
          console.log('Hiding carousel prev button');
       }
       if (carouselNext) {
-         carouselNext.style.zIndex= -2;
+         carouselNext.style.setProperty('display', 'none', 'important');
          console.log('Hiding carousel next button');
       }
       
@@ -2221,4 +2492,4 @@ updateVesselListView() {
 
 };
 
-//# sourceMappingURL=src_app_modules_maps_mjs.19f41b95839a82b2f693.mjs.map
+//# sourceMappingURL=src_app_modules_maps_mjs.cddaa86abb419f8a5da5.mjs.map

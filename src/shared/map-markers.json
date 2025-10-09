@@ -87,6 +87,39 @@
       "strokeWeight": 2,
       "label": "I-280 Bridge",
       "mile": 478
+    },
+            {
+      "name": "indiaLine",
+      "path": [
+        {"lat": 41.43458055477569, "lng": -91.01430696399569},
+        {"lat": 41.42466379214855, "lng": -91.00931656276578}
+      ],
+      "strokeColor": "#FF0000",
+      "strokeWeight": 2,
+      "label": "Lock 16",
+      "mile": 457
+    },
+    {
+      "name": "julietLine",
+      "path": [
+        {"lat": 41.18726826214539, "lng": -91.06673531083442},
+        {"lat": 41.19277976249272, "lng": -91.05643698928684}
+      ],
+      "strokeColor": "#FF0000",
+      "strokeWeight": 2,
+      "label": "Lock 17",
+      "mile": 436
+    },        
+    {
+      "name": "kiloLine",
+      "path": [
+        {"lat": 40.88152027076134, "lng": -91.02314391614483},
+        {"lat": 40.88903764587327, "lng": -91.0339405065038}
+      ],
+      "strokeColor": "#FF0000",
+      "strokeWeight": 2,
+      "label": "Lock 18",
+      "mile": 410
     }
   ],
   "mileMarkers": [

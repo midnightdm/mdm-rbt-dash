@@ -24,6 +24,13 @@
       "sitePassagePoint": "m440",
       "sitePassagePointName": "Mile Marker 440",
       "siteName": "Quad Cities",
+            "siteWaypoints": [
+          {"name": "echo",    "label": "I-80 Bridge"},
+          {"name": "foxtrot", "label": "Lock 14"},
+          {"name": "golf",    "label": "Lock 15"},
+          {"name": "hotel",   "label": "I-280 Bridge"}
+        ]
+      },
       "zoom": 0,
       "promoSources": [
         "promo1-melody.m3u8",
@@ -113,7 +120,17 @@
       "showVideo": true,
       "siteName": "Regional View",
       "sitePassagePoint": "m497",
-      "sitePassagePointName": "Mile Marker 497"
+      "sitePassagePointName": "Mile Marker 497",
+      "siteWaypoints": [
+          {"name": "alpha",   "label": "3 Miles Above Lock 13"},
+          {"name": "bravo",   "label": "Lock 13"},
+          {"name": "charlie", "label": "Clinton Drawbridge"},
+          {"name": "delta",   "label": "3 Miles Below Clinton Drawbridge"},
+          {"name": "echo",    "label": "I-80 Bridge"},
+          {"name": "foxtrot", "label": "Lock 14"},
+          {"name": "golf",    "label": "Lock 15"},
+          {"name": "hotel",   "label": "I-280 Bridge"}
+        ]
     },
 
     "clinton": {
@@ -152,6 +169,12 @@
       "siteName": "Clinton, IA",
       "sitePassagePoint": "delta",
       "sitePassagePointName": "3 Miles Below Clinton Drawbridge",
+      "siteWaypoints": [
+        {"name": "alpha",   "label": "3 Miles Above Lock 13"},
+        {"name": "bravo",   "label": "Lock 13"},
+        {"name": "charlie", "label": "Clinton Drawbridge"},
+        {"name": "delta",   "label": "3 Miles Below Clinton Drawbridge"}
+      ],
       "vesselsInRange": [
         "None"
       ],
@@ -174,6 +197,6 @@
       "srcID": "CabinUR",
       "mapZoomLevel": 13
     }
-  }
 }
+
   

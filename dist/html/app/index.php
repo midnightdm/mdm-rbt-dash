@@ -103,6 +103,9 @@ $json = json_encode($obj);
         <nav class="main-nav" id="main-nav">
             <!-- Mobile site info in nav bar -->
             <div class="mobile-site-info" id="mobile-site-info">
+                <button class="mobile-hamburger" id="mobile-hamburger">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
                 <span id="mobile-site-label">Loading...</span>
                 <span id="mobile-range-display">Range: <span id="mobile-range-value">20</span> miles</span>
                 <span class="mobile-live-count" id="mobile-live-count">0 LIVE</span>
@@ -159,6 +162,39 @@ $json = json_encode($obj);
 
     <!-- Mobile menu overlay -->
     <div class="mobile-menu-overlay" id="mobile-menu-overlay"></div>
+    
+    <!-- Mobile hamburger slide-out menu -->
+    <div class="mobile-slide-overlay" id="mobile-slide-overlay"></div>
+    <div class="mobile-slide-menu" id="mobile-slide-menu">
+        <div class="mobile-slide-header">
+            <h3>Navigation</h3>
+            <button class="mobile-slide-close" id="mobile-slide-close">
+                <i class="fa-solid fa-times"></i>
+            </button>
+        </div>
+        <div class="mobile-slide-content">
+            <button class="mobile-slide-nav-btn" data-page="activity">
+                <i class="fa-solid fa-chart-line"></i>
+                Activity
+            </button>
+            <button class="mobile-slide-nav-btn" data-page="history">
+                <i class="fa-solid fa-clock"></i>
+                History
+            </button>
+            <button class="mobile-slide-nav-btn" data-page="maps">
+                <i class="fa-solid fa-map"></i>
+                Maps
+            </button>
+            <button class="mobile-slide-nav-btn" data-page="other">
+                <i class="fa-solid fa-globe"></i>
+                Other
+            </button>
+            <button class="mobile-slide-nav-btn" data-page="waypoints">
+                <i class="fa-solid fa-location-dot"></i>
+                Waypoints
+            </button>
+        </div>
+    </div>
 
     <!-- Settings popup dialog -->
     <div class="settings-overlay" id="settings-overlay">
@@ -267,14 +303,6 @@ $json = json_encode($obj);
                     </div>
                     
                     <div class="vessel-display" id="vessel-display">
-                        <!-- Mobile carousel navigation (integrated with vessel tiles) -->
-                        <div class="mobile-carousel-controls mobile-carousel-prev" id="mobile-carousel-prev" style="display: none;">
-                            <button class="carousel-btn" id="carousel-prev">‹</button>
-                        </div>
-                        
-                        <div class="mobile-carousel-controls mobile-carousel-next" id="mobile-carousel-next" style="display: none;">
-                            <button class="carousel-btn" id="carousel-next">›</button>
-                        </div>
                         
                         <div id="vessel-tiles" class="vessel-tiles">
                             <div id="vessel-list" class="vessel-grid">
@@ -285,9 +313,13 @@ $json = json_encode($obj);
                             </div>
                         </div>
                         
-                        <!-- Mobile carousel indicator -->
-                        <div class="mobile-carousel-indicator" id="mobile-carousel-indicator" style="display: none;">
-                            <span id="carousel-indicator">1 of 3</span>
+                        <!-- Mobile carousel navigation (integrated with vessel tiles) -->
+                        <div class="mobile-carousel-controls mobile-carousel-prev" id="mobile-carousel-prev" style="display: none;">
+                            <button class="carousel-btn" id="carousel-prev">‹</button>
+                        </div>
+                        
+                        <div class="mobile-carousel-controls mobile-carousel-next" id="mobile-carousel-next" style="display: none;">
+                            <button class="carousel-btn" id="carousel-next">›</button>
                         </div>
                         
                         <div id="vessel-list-view" class="vessel-list-view" style="display: none;">
