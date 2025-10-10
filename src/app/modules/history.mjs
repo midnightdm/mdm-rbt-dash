@@ -192,7 +192,7 @@ export class HistoryModule {
                                 <td class="index-cell">${index + 1}</td>
                                 <td class="type-cell">${vessel.type}</td>
                                 <td class="name-cell">
-                                    <a href="#" class="vessel-name-link" data-mmsi="${vessel.mmsi}">
+                                    <a href="${this.buildVesselURL(vessel.mmsi)}" class="vessel-name-link" data-mmsi="${vessel.mmsi}">
                                         ${vessel.name}
                                     </a>
                                 </td>
@@ -465,14 +465,24 @@ export class HistoryModule {
         const basePath = this.app.buildURL('history');
         history.pushState({ page: 'history' }, '', basePath);
         
-        // Show vessel list
-        this.renderTable();
+        // Show vessel list - reload data if needed
+        if (this.sortedVessels.length === 0) {
+            this.loadVesselData();
+        } else {
+            this.renderTable();
+        }
     }
     
     isShowingVesselDetails() {
         // Check if we're currently showing vessel details
         const contentArea = document.querySelector('#history-page .content-area');
         return contentArea && contentArea.querySelector('.vessel-details') !== null;
+    }
+    
+    buildVesselURL(mmsi) {
+        // Build the proper URL for a vessel detail page
+        const basePath = this.app.buildURL('history');
+        return `${basePath}?mmsi=${mmsi}`;
     }
 
     cleanup() {
