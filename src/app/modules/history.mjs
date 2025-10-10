@@ -30,11 +30,15 @@ export class HistoryModule {
     }
 
     setupEventListeners() {
-        // Event delegation for sortable table headers
+        // Event delegation for sortable table headers and vessel name links
         document.addEventListener('click', (e) => {
             if (e.target.classList.contains('sortable-header')) {
                 const column = e.target.dataset.column;
                 this.sortTable(column);
+            } else if (e.target.classList.contains('vessel-name-link')) {
+                e.preventDefault();
+                const mmsi = e.target.dataset.mmsi;
+                this.showVesselDetails(mmsi);
             }
         });
     }
@@ -187,6 +191,208 @@ export class HistoryModule {
     onSiteChange(newSite) {
         console.log(`History module: Site changed to ${newSite}`);
         // Reload data for new site if needed
+    }
+
+    async showVesselDetails(mmsi) {
+        const contentArea = document.querySelector('#history-page .content-area');
+        if (!contentArea) return;
+
+        // Show loading state
+        contentArea.innerHTML = '<div class="loading">Loading vessel details...</div>';
+
+        try {
+            const response = await fetch(`https://mongorest.riverboattracker.com/vessels/${mmsi}`);
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+            
+            const vesselData = await response.json();
+            this.renderVesselDetails(vesselData);
+            
+        } catch (error) {
+            console.error('Error loading vessel details:', error);
+            contentArea.innerHTML = `
+                <div class="error">
+                    Failed to load vessel details. 
+                    <button class="back-to-list-btn">Back to List</button>
+                </div>
+            `;
+            this.setupBackToListHandler();
+        }
+    }
+
+    renderVesselDetails(vesselData) {
+        const contentArea = document.querySelector('#history-page .content-area');
+        if (!contentArea) return;
+
+        // Get current site configuration
+        const currentSite = this.app.siteManager?.getCurrentSite();
+        const siteConfig = this.app.siteManager?.getSiteConfig(currentSite);
+        const siteWaypoints = siteConfig?.siteWaypoints || [];
+        const siteName = siteConfig?.siteName || 'Current';
+
+        // Process passage data for the current site
+        const processedPassages = this.processPassageData(vesselData.vesselPassages, siteWaypoints);
+
+        const detailsHtml = `
+            <div class="vessel-details">
+                <div class="vessel-header">
+                    <button class="back-to-list-btn">← Back to List</button>
+                    <h2>${vesselData.vesselName} Passages</h2>
+                </div>
+                
+                <div class="vessel-info">
+                    ${vesselData.vesselHasImage ? `
+                        <img src="${vesselData.vesselImageUrl}" alt="${vesselData.vesselName}" class="vessel-image">
+                    ` : ''}
+                    <div class="vessel-specs">
+                        <p><strong>MMSI:</strong> ${vesselData.vesselID}</p>
+                        <p><strong>Type:</strong> ${vesselData.vesselType}</p>
+                        <p><strong>Call Sign:</strong> ${vesselData.vesselCallSign}</p>
+                        <p><strong>Length:</strong> ${vesselData.vesselLength}</p>
+                        <p><strong>Width:</strong> ${vesselData.vesselWidth}</p>
+                        <p><strong>Draft:</strong> ${vesselData.vesselDraft}</p>
+                        <p><strong>Built:</strong> ${vesselData.vesselBuilt}</p>
+                        <p><strong>Owner:</strong> ${vesselData.vesselOwner}</p>
+                    </div>
+                </div>
+
+                <div class="passage-info">
+                    <p>This log shows the direction and time this vessel passed the waypoints listed below for the <strong>${siteName}</strong> view. 
+                    You may pick a different view area for other waypoints.</p>
+                </div>
+
+                ${processedPassages.length > 0 ? `
+                    <div class="passages-table-container">
+                        <table class="passages-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    ${siteWaypoints.map(wp => `<th>${wp.label}</th>`).join('')}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${processedPassages.map(passage => `
+                                    <tr>
+                                        <td class="date-cell">${passage.formattedDate}</td>
+                                        ${siteWaypoints.map(wp => `
+                                            <td class="waypoint-cell">
+                                                ${passage.waypoints[wp.name] || '---'}
+                                            </td>
+                                        `).join('')}
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                ` : `
+                    <div class="no-passages">
+                        <p>No passage data available for the ${siteName} waypoints.</p>
+                    </div>
+                `}
+            </div>
+        `;
+
+        contentArea.innerHTML = detailsHtml;
+        this.setupBackToListHandler();
+    }
+
+    processPassageData(vesselPassages, siteWaypoints) {
+        const processedPassages = [];
+        const waypointNames = siteWaypoints.map(wp => wp.name);
+
+        // Sort dates in descending order (most recent first)
+        const sortedDates = Object.keys(vesselPassages || {}).sort((a, b) => new Date(b) - new Date(a));
+
+        for (const date of sortedDates) {
+            const passage = vesselPassages[date];
+            const waypoints = {};
+            let hasDataForSite = false;
+
+            // Check each waypoint for this site
+            for (const waypointName of waypointNames) {
+                const waypointData = this.findWaypointData(passage.passageEvents, waypointName);
+                if (waypointData) {
+                    waypoints[waypointName] = this.formatWaypointTime(waypointData, passage.passageDirection);
+                    hasDataForSite = true;
+                } else {
+                    waypoints[waypointName] = '---';
+                }
+            }
+
+            // Only include this date if there's data for at least one waypoint
+            if (hasDataForSite) {
+                processedPassages.push({
+                    date: date,
+                    formattedDate: this.formatDate(date),
+                    waypoints: waypoints,
+                    direction: passage.passageDirection
+                });
+            }
+        }
+
+        return processedPassages;
+    }
+
+    findWaypointData(passageEvents, waypointName) {
+        if (!passageEvents) return null;
+
+        // Check for exact match first
+        if (passageEvents[waypointName]) {
+            return passageEvents[waypointName];
+        }
+
+        // For mile markers, check variations (da, ua, etc.)
+        if (waypointName.startsWith('m')) {
+            const variations = ['da', 'ua', 'a', 'p'];
+            for (const variation of variations) {
+                const key = waypointName + variation;
+                if (passageEvents[key]) {
+                    return passageEvents[key];
+                }
+            }
+        } else {
+            // For named waypoints, check variations
+            const variations = ['da', 'ua', 'a', 'p'];
+            for (const variation of variations) {
+                const key = waypointName + variation;
+                if (passageEvents[key]) {
+                    return passageEvents[key];
+                }
+            }
+        }
+
+        return null;
+    }
+
+    formatWaypointTime(timestamp, direction) {
+        const date = new Date(timestamp * 1000);
+        const timeString = date.toLocaleTimeString('en-US', {
+            hour: 'numeric',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: true
+        });
+
+        const directionIcon = direction === 'upriver' 
+            ? '<img src="https://storage.googleapis.com/www.clintonrivertraffic.com/images/uparr.png" alt="↑" class="direction-icon">'
+            : '<img src="https://storage.googleapis.com/www.clintonrivertraffic.com/images/dwnarr.png" alt="↓" class="direction-icon">';
+
+        return `${timeString} ${directionIcon}`;
+    }
+
+    formatDate(dateString) {
+        const date = new Date(dateString);
+        return `${date.getMonth() + 1}/${date.getDate()}/${date.getFullYear()}`;
+    }
+
+    setupBackToListHandler() {
+        const backBtn = document.querySelector('.back-to-list-btn');
+        if (backBtn) {
+            backBtn.addEventListener('click', () => {
+                this.renderTable();
+            });
+        }
     }
 
     cleanup() {
