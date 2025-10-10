@@ -1,0 +1,68 @@
+.DS_Store
+
+application/cache/*
+!application/cache/index.html
+
+application/logs/*
+!application/logs/index.html
+
+!application/*/.htaccess
+
+src/environment.js
+
+composer.lock
+node_modules/
+.firebase/
+.env*
+
+deploycf.js
+deploy-jeepcloud.js
+deployqc.js
+
+user_guide_src/build/*
+user_guide_src/cilexer/build/*
+user_guide_src/cilexer/dist/*
+user_guide_src/cilexer/pycilexer.egg-info/*
+/vendor/
+/local-scripts/
+
+# IDE Files
+#-------------------------
+/nbproject/
+.idea/*
+
+## Sublime Text cache files
+*.tmlanguage.cache
+*.tmPreferences.cache
+*.stTheme.cache
+*.sublime-workspace
+*.sublime-project
+/tests/tests/
+/tests/results/
+.firebaserc
+firebase.json
+# .gitignore  # Don't ignore the .gitignore file itself!
+readme.rst
+cors.json
+ui-debug.log
+package-lock.json
+webpack.config.js
+# Google Cloud Service Account Keys - Never commit these!
+/src/protected/serviceAccountKey.json
+**/serviceAccountKey.json
+serviceAccountKey.json
+storage.rules
+
+.firebase
+.vscode
+mdm-crtdash.code-workspace
+
+# Build output - never commit compiled/bundled files
+dist/
+build/
+
+# Specific legacy exclusions (now covered by dist/ above)
+# dist/bundle.js
+# dist/bundle.js.map
+# dist/index.html
+deployqc.js

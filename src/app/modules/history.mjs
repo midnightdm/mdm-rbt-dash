@@ -222,6 +222,9 @@ export class HistoryModule {
     }
 
     renderVesselDetails(vesselData) {
+        console.log('🚢 Rendering vessel details for:', vesselData.vesselName);
+        console.log('Raw vessel data:', vesselData);
+        
         const contentArea = document.querySelector('#history-page .content-area');
         if (!contentArea) return;
 
@@ -230,6 +233,11 @@ export class HistoryModule {
         const siteConfig = this.app.siteManager?.getSiteConfig(currentSite);
         const siteWaypoints = siteConfig?.siteWaypoints || [];
         const siteName = siteConfig?.siteName || 'Current';
+
+        console.log('🏷️ Current site:', currentSite);
+        console.log('🎯 Site config:', siteConfig);
+        console.log('📍 Site waypoints:', siteWaypoints);
+        console.log('🏛️ Site name:', siteName);
 
         // Process passage data for the current site
         const processedPassages = this.processPassageData(vesselData.vesselPassages, siteWaypoints);
@@ -298,28 +306,42 @@ export class HistoryModule {
     }
 
     processPassageData(vesselPassages, siteWaypoints) {
+        console.log('🔍 Processing passage data...');
+        console.log('Site waypoints:', siteWaypoints);
+        console.log('Vessel passages keys:', Object.keys(vesselPassages || {}));
+        
         const processedPassages = [];
         const waypointNames = siteWaypoints.map(wp => wp.name);
+        console.log('Waypoint names to search for:', waypointNames);
 
         // Sort dates in descending order (most recent first)
         const sortedDates = Object.keys(vesselPassages || {}).sort((a, b) => new Date(b) - new Date(a));
+        console.log('Sorted dates:', sortedDates);
 
         for (const date of sortedDates) {
             const passage = vesselPassages[date];
+            console.log(`\n📅 Processing date: ${date}`);
+            console.log('Available passage events:', Object.keys(passage.passageEvents || {}));
+            
             const waypoints = {};
             let hasDataForSite = false;
 
             // Check each waypoint for this site
             for (const waypointName of waypointNames) {
+                console.log(`  🎯 Searching for waypoint: ${waypointName}`);
                 const waypointData = this.findWaypointData(passage.passageEvents, waypointName);
                 if (waypointData) {
+                    console.log(`    ✅ Found data for ${waypointName}:`, waypointData);
                     waypoints[waypointName] = this.formatWaypointTime(waypointData, passage.passageDirection);
                     hasDataForSite = true;
                 } else {
+                    console.log(`    ❌ No data found for ${waypointName}`);
                     waypoints[waypointName] = '---';
                 }
             }
 
+            console.log(`  📊 Date ${date} has data for site:`, hasDataForSite);
+            
             // Only include this date if there's data for at least one waypoint
             if (hasDataForSite) {
                 processedPassages.push({
@@ -331,14 +353,22 @@ export class HistoryModule {
             }
         }
 
+        console.log('🎉 Final processed passages count:', processedPassages.length);
         return processedPassages;
     }
 
     findWaypointData(passageEvents, waypointName) {
-        if (!passageEvents) return null;
+        if (!passageEvents) {
+            console.log(`    ⚠️ No passage events available`);
+            return null;
+        }
+
+        console.log(`    🔎 Looking for waypoint: ${waypointName}`);
+        console.log(`    📋 Available events:`, Object.keys(passageEvents));
 
         // Check for exact match first
         if (passageEvents[waypointName]) {
+            console.log(`    ✅ Exact match found: ${waypointName} = ${passageEvents[waypointName]}`);
             return passageEvents[waypointName];
         }
 
@@ -348,6 +378,7 @@ export class HistoryModule {
             for (const variation of variations) {
                 const key = waypointName + variation;
                 if (passageEvents[key]) {
+                    console.log(`    ✅ Mile marker variation found: ${key} = ${passageEvents[key]}`);
                     return passageEvents[key];
                 }
             }
@@ -357,11 +388,13 @@ export class HistoryModule {
             for (const variation of variations) {
                 const key = waypointName + variation;
                 if (passageEvents[key]) {
+                    console.log(`    ✅ Named waypoint variation found: ${key} = ${passageEvents[key]}`);
                     return passageEvents[key];
                 }
             }
         }
 
+        console.log(`    ❌ No matches found for ${waypointName} or its variations`);
         return null;
     }
 
