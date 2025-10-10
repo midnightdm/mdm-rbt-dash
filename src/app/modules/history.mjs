@@ -5,10 +5,18 @@ export class HistoryModule {
         this.vesselsData = new Map();
         this.sortedVessels = [];
         this.currentSort = { column: null, ascending: true };
+        this.config = null;
+        this.globalConfig = null;
     }
 
     async initialize() {
         console.log('Initializing History module');
+        
+        // Load site configuration first
+        console.log('📍 HistoryModule: Loading site config...');
+        await this.loadSiteConfig();
+        console.log('✅ HistoryModule: Site config loaded');
+        
         this.setupEventListeners();
         this.updatePageContent();
         await this.loadVesselData();
@@ -193,6 +201,48 @@ export class HistoryModule {
         // Reload data for new site if needed
     }
 
+    async loadSiteConfig() {
+        try {
+            const response = await fetch('/shared/site-config.json');
+            const siteData = await response.json();
+            
+            // Store global config values
+            this.globalConfig = {
+                fetchLiveScanUrl: siteData.fetchLiveScanUrl,
+                fetchPassagelogsUrl: siteData.fetchPassagelogsUrl,
+                lab: siteData.lab,
+                logoUrl: siteData.logoUrl ||
+                "https://storage.googleapis.com/www.clintonrivertraffic.com/images/logo-towboat2.png"
+            };
+            
+            // Get site-specific config
+            this.config = siteData.sites[this.app.siteID];
+            
+            if (!this.config) {
+                throw new Error(`Site configuration not found for: ${this.app.siteID}`);
+            }
+            
+            console.log('📍 History loaded site config:', this.config);
+            console.log('🌐 History global config:', this.globalConfig);
+            
+        } catch (error) {
+            console.error('❌ Error loading site config in History module:', error);
+            // Fallback configuration - use default clinton waypoints
+            this.config = {
+                siteID: 'clinton',
+                siteName: 'Clinton (fallback)',
+                siteWaypoints: [
+                    {"name": "m535",    "label": "Mile 535"},
+                    {"name": "alpha",   "label": "3 Miles Above Lock 13"},
+                    {"name": "bravo",   "label": "Lock 13"},
+                    {"name": "charlie", "label": "Clinton Drawbridge"},
+                    {"name": "delta",   "label": "3 Miles Below Clinton Drawbridge"},
+                    {"name": "m506",    "label": "Mile 506"}
+                ]
+            };
+        }
+    }
+
     async showVesselDetails(mmsi) {
         const contentArea = document.querySelector('#history-page .content-area');
         if (!contentArea) return;
@@ -228,14 +278,12 @@ export class HistoryModule {
         const contentArea = document.querySelector('#history-page .content-area');
         if (!contentArea) return;
 
-        // Get current site configuration
-        const currentSite = this.app.siteManager?.getCurrentSite();
-        const siteConfig = this.app.siteManager?.getSiteConfig(currentSite);
-        const siteWaypoints = siteConfig?.siteWaypoints || [];
-        const siteName = siteConfig?.siteName || 'Current';
+        // Use directly loaded site configuration
+        const siteWaypoints = this.config?.siteWaypoints || [];
+        const siteName = this.config?.siteName || 'Current';
 
-        console.log('🏷️ Current site:', currentSite);
-        console.log('🎯 Site config:', siteConfig);
+        console.log('🏷️ Current site ID:', this.app.siteID);
+        console.log('🎯 Site config:', this.config);
         console.log('📍 Site waypoints:', siteWaypoints);
         console.log('🏛️ Site name:', siteName);
 
