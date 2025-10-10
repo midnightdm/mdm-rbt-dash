@@ -19,7 +19,17 @@ export class HistoryModule {
         
         this.setupEventListeners();
         this.updatePageContent();
-        await this.loadVesselData();
+        
+        // Check if we have a vessel MMSI in the URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const mmsi = urlParams.get('mmsi');
+        
+        if (mmsi) {
+            console.log('🔗 Loading vessel details from URL:', mmsi);
+            await this.showVesselDetails(mmsi);
+        } else {
+            await this.loadVesselData();
+        }
     }
 
     // No sub-navigation for History page
@@ -46,7 +56,16 @@ export class HistoryModule {
             } else if (e.target.classList.contains('vessel-name-link')) {
                 e.preventDefault();
                 const mmsi = e.target.dataset.mmsi;
-                this.showVesselDetails(mmsi);
+                this.navigateToVesselDetails(mmsi);
+            }
+        });
+        
+        // Handle History button clicks when on vessel detail view
+        document.addEventListener('click', (e) => {
+            if (e.target.matches('[data-page="history"]') && this.isShowingVesselDetails()) {
+                e.preventDefault();
+                e.stopPropagation();
+                this.navigateToVesselList();
             }
         });
     }
@@ -230,7 +249,7 @@ export class HistoryModule {
             // Fallback configuration - use default clinton waypoints
             this.config = {
                 siteID: 'clinton',
-                siteName: 'Clinton (fallback)',
+                siteName: 'Clinton, IA',
                 siteWaypoints: [
                     {"name": "m535",    "label": "Mile 535"},
                     {"name": "alpha",   "label": "3 Miles Above Lock 13"},
@@ -273,7 +292,6 @@ export class HistoryModule {
 
     renderVesselDetails(vesselData) {
         console.log('🚢 Rendering vessel details for:', vesselData.vesselName);
-        console.log('Raw vessel data:', vesselData);
         
         const contentArea = document.querySelector('#history-page .content-area');
         if (!contentArea) return;
@@ -281,11 +299,6 @@ export class HistoryModule {
         // Use directly loaded site configuration
         const siteWaypoints = this.config?.siteWaypoints || [];
         const siteName = this.config?.siteName || 'Current';
-
-        console.log('🏷️ Current site ID:', this.app.siteID);
-        console.log('🎯 Site config:', this.config);
-        console.log('📍 Site waypoints:', siteWaypoints);
-        console.log('🏛️ Site name:', siteName);
 
         // Process passage data for the current site
         const processedPassages = this.processPassageData(vesselData.vesselPassages, siteWaypoints);
@@ -304,12 +317,6 @@ export class HistoryModule {
                     <div class="vessel-specs">
                         <p><strong>MMSI:</strong> ${vesselData.vesselID}</p>
                         <p><strong>Type:</strong> ${vesselData.vesselType}</p>
-                        <p><strong>Call Sign:</strong> ${vesselData.vesselCallSign}</p>
-                        <p><strong>Length:</strong> ${vesselData.vesselLength}</p>
-                        <p><strong>Width:</strong> ${vesselData.vesselWidth}</p>
-                        <p><strong>Draft:</strong> ${vesselData.vesselDraft}</p>
-                        <p><strong>Built:</strong> ${vesselData.vesselBuilt}</p>
-                        <p><strong>Owner:</strong> ${vesselData.vesselOwner}</p>
                     </div>
                 </div>
 
@@ -354,42 +361,30 @@ export class HistoryModule {
     }
 
     processPassageData(vesselPassages, siteWaypoints) {
-        console.log('🔍 Processing passage data...');
-        console.log('Site waypoints:', siteWaypoints);
-        console.log('Vessel passages keys:', Object.keys(vesselPassages || {}));
+        console.log('🔍 Processing passage data for', siteWaypoints.length, 'waypoints...');
         
         const processedPassages = [];
         const waypointNames = siteWaypoints.map(wp => wp.name);
-        console.log('Waypoint names to search for:', waypointNames);
 
         // Sort dates in descending order (most recent first)
         const sortedDates = Object.keys(vesselPassages || {}).sort((a, b) => new Date(b) - new Date(a));
-        console.log('Sorted dates:', sortedDates);
 
         for (const date of sortedDates) {
             const passage = vesselPassages[date];
-            console.log(`\n📅 Processing date: ${date}`);
-            console.log('Available passage events:', Object.keys(passage.passageEvents || {}));
-            
             const waypoints = {};
             let hasDataForSite = false;
 
             // Check each waypoint for this site
             for (const waypointName of waypointNames) {
-                console.log(`  🎯 Searching for waypoint: ${waypointName}`);
                 const waypointData = this.findWaypointData(passage.passageEvents, waypointName);
                 if (waypointData) {
-                    console.log(`    ✅ Found data for ${waypointName}:`, waypointData);
                     waypoints[waypointName] = this.formatWaypointTime(waypointData, passage.passageDirection);
                     hasDataForSite = true;
                 } else {
-                    console.log(`    ❌ No data found for ${waypointName}`);
                     waypoints[waypointName] = '---';
                 }
             }
 
-            console.log(`  📊 Date ${date} has data for site:`, hasDataForSite);
-            
             // Only include this date if there's data for at least one waypoint
             if (hasDataForSite) {
                 processedPassages.push({
@@ -401,48 +396,27 @@ export class HistoryModule {
             }
         }
 
-        console.log('🎉 Final processed passages count:', processedPassages.length);
+        console.log('✅ Processed', processedPassages.length, 'passages with relevant waypoint data');
         return processedPassages;
     }
 
     findWaypointData(passageEvents, waypointName) {
-        if (!passageEvents) {
-            console.log(`    ⚠️ No passage events available`);
-            return null;
-        }
-
-        console.log(`    🔎 Looking for waypoint: ${waypointName}`);
-        console.log(`    📋 Available events:`, Object.keys(passageEvents));
+        if (!passageEvents) return null;
 
         // Check for exact match first
         if (passageEvents[waypointName]) {
-            console.log(`    ✅ Exact match found: ${waypointName} = ${passageEvents[waypointName]}`);
             return passageEvents[waypointName];
         }
 
-        // For mile markers, check variations (da, ua, etc.)
-        if (waypointName.startsWith('m')) {
-            const variations = ['da', 'ua', 'a', 'p'];
-            for (const variation of variations) {
-                const key = waypointName + variation;
-                if (passageEvents[key]) {
-                    console.log(`    ✅ Mile marker variation found: ${key} = ${passageEvents[key]}`);
-                    return passageEvents[key];
-                }
-            }
-        } else {
-            // For named waypoints, check variations
-            const variations = ['da', 'ua', 'a', 'p'];
-            for (const variation of variations) {
-                const key = waypointName + variation;
-                if (passageEvents[key]) {
-                    console.log(`    ✅ Named waypoint variation found: ${key} = ${passageEvents[key]}`);
-                    return passageEvents[key];
-                }
+        // Check variations with suffixes (da, ua, a, p, dp, up)
+        const variations = ['dp', 'up', 'da', 'ua', 'a', 'p'];
+        for (const variation of variations) {
+            const key = waypointName + variation;
+            if (passageEvents[key]) {
+                return passageEvents[key];
             }
         }
 
-        console.log(`    ❌ No matches found for ${waypointName} or its variations`);
         return null;
     }
 
@@ -471,9 +445,34 @@ export class HistoryModule {
         const backBtn = document.querySelector('.back-to-list-btn');
         if (backBtn) {
             backBtn.addEventListener('click', () => {
-                this.renderTable();
+                this.navigateToVesselList();
             });
         }
+    }
+    
+    navigateToVesselDetails(mmsi) {
+        // Update URL with vessel MMSI parameter
+        const basePath = this.app.buildURL('history');
+        const newUrl = `${basePath}?mmsi=${mmsi}`;
+        history.pushState({ page: 'history', mmsi: mmsi }, '', newUrl);
+        
+        // Show vessel details
+        this.showVesselDetails(mmsi);
+    }
+    
+    navigateToVesselList() {
+        // Clear vessel parameter and return to vessel list
+        const basePath = this.app.buildURL('history');
+        history.pushState({ page: 'history' }, '', basePath);
+        
+        // Show vessel list
+        this.renderTable();
+    }
+    
+    isShowingVesselDetails() {
+        // Check if we're currently showing vessel details
+        const contentArea = document.querySelector('#history-page .content-area');
+        return contentArea && contentArea.querySelector('.vessel-details') !== null;
     }
 
     cleanup() {
