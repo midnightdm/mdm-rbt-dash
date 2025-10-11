@@ -76,6 +76,7 @@ $json = json_encode($obj);
     <link rel="stylesheet" href="/css/map.css">
     <link rel="stylesheet" href="/css/activity.css">
     <link rel="stylesheet" href="/css/history.css">
+    <link rel="stylesheet" href="/css/other.css">
     <link rel="stylesheet" href="/css/highway-mile-marker.css">
     <link rel="stylesheet" href="/css/mapsmobile.css">
 
