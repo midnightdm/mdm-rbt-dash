@@ -138,7 +138,7 @@ export class OtherModule {
         
         for (let i = 0; i < components.length; i++) {
             const script = document.createElement('script');
-            const extension = '.js';
+            let extension = '.js';
             const target = document.head || document.body;
             
             if ('noModule' in script) {
