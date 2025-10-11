@@ -286,8 +286,8 @@ async initializeStateManager() {
             this.showPlaceholderPage('waypoints');
             return;
         case 'other':
-            this.showPlaceholderPage('other');
-            return;
+            ({ OtherModule: ModuleClass } = await import('./modules/other.mjs'));
+            break;
         default:
             throw new Error(`Unknown page: ${page}`);
     }
