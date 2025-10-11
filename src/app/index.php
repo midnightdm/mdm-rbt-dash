@@ -39,14 +39,17 @@ switch ($brand) {
     case 'clinton':
         $logo = '<h1><a class="nounder" href="/">clinton<span>river</span>traffic</a></h1>';
         $title = 'Clinton River Traffic';
+        $rhost = 'https://www.clintonrivertraffic.com';
         break;
     case 'qc':
         $logo = '<h1><a class="nounder"   href="/">qc<span>river</span>traffic</a></h1>';
         $title = 'Quad Cities River Traffic';
+        $rhost = 'https://www.qcrivertraffic.com';
         break;
     default:
         $logo = '<h1><a class="nounder" href="/">riverboat<span> tracker</span>.com</a></h1>';
         $title = 'Riverboat Tracker';
+        $rhost = 'https://riverboattracker.com';
         break;
 }
 
@@ -55,6 +58,7 @@ $obj = array(
     'brand' => $brand,
     'title' => $title,
     'range' => $range,
+    'rhost' => $rhost,
     'currentPage' => $page,
     'version' => 'app'
 );

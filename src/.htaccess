@@ -17,7 +17,7 @@ RewriteCond %{REQUEST_FILENAME} -f
 RewriteRule \.(js|css|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|eot|mp4|webm|ogg)$ - [L]
 
 # Also allow asset folders to pass through untouched
-RewriteRule ^(images|js|css|shared|stream|cgi|wcc|other)/ - [L]
+RewriteRule ^(images|js|css|shared|stream|cgi|wcc|other|api|web|auth|comments)/ - [L]
 
 # -------------------------------
 # Redirect legacy or subdomain landings (optional)
