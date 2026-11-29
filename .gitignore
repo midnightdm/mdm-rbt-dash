@@ -9,6 +9,7 @@ application/logs/*
 !application/*/.htaccess
 
 src/environment.js
+src/shared/environment.mjs
 
 composer.lock
 node_modules/

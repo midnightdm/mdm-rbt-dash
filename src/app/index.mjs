@@ -12,14 +12,23 @@ class RiverboatApp {
         console.log('[Tracer] RiverboatApp constructor called');
         this.currentPage = window.appData?.currentPage || 'maps';
         this.siteID = window.appData?.siteID || 'regional';
+        this.siteName = window.appData?.siteName || '';
         this.range = window.appData?.range || 20;
         this.brand = window.appData?.brand || 'riverboat-tracker';
+        this.hasExplicitRangeInPath = this.checkForExplicitRangeInPath();
         
         // Module management
         this.loadedModules = new Map();
         this.currentModule = null;
         
         this.init();
+    }
+
+    checkForExplicitRangeInPath() {
+        const appPath = window.location.pathname.replace(/^\/app\/?/, '');
+        const parts = appPath.split('/').filter(Boolean);
+
+        return /^\d+$/.test(parts[1] || '');
     }
 
     async init() {
@@ -408,8 +417,8 @@ async initializeStateManager() {
                     button.className = 'sub-nav-button';
                     button.textContent = item.label;
                     button.dataset.action = item.action;
-                    button.addEventListener('click', () => {
-                        this.handleSubNavAction(item.action);
+                    button.addEventListener('click', (e) => {
+                        this.handleSubNavAction(item.action, e.currentTarget);
                     });
                     subNavContent.appendChild(button);
                 });
@@ -421,14 +430,16 @@ async initializeStateManager() {
         subNav.style.display = 'none';
     }
 
-    handleSubNavAction(action) {
+    handleSubNavAction(action, clickedButton = null) {
         // Remove active class from all sub-nav buttons
         document.querySelectorAll('.sub-nav-button').forEach(btn => {
             btn.classList.remove('active');
         });
         
         // Add active class to clicked button
-        event.target.classList.add('active');
+        if (clickedButton) {
+            clickedButton.classList.add('active');
+        }
         
         // Delegate to current module
         if (this.currentModule && this.currentModule.handleSubNavAction) {
@@ -456,15 +467,7 @@ async initializeStateManager() {
         const mobileSiteLabel = document.getElementById('mobile-site-label');
         const mobileRangeValue = document.getElementById('mobile-range-value');
         
-        const siteNames = {
-            'clinton': 'Clinton Area',
-            'qc': 'Quad Cities Area',
-            'dubuque': 'Dubuque Area',
-            'keokuk': 'Keokuk Area',
-            'regional': 'Regional View'
-        };
-        
-        const siteName = siteNames[this.siteID] || 'Unknown Area';
+        const siteName = this.siteName || this.siteID || 'Unknown Area';
         
         // Update desktop version
         if (siteLabel) {
@@ -493,7 +496,8 @@ async initializeStateManager() {
             parts.push(this.siteID);
         }
         
-        if (this.range && this.range !== 20) {
+        const shouldIncludeRange = this.range && (this.range !== 20 || this.hasExplicitRangeInPath);
+        if (shouldIncludeRange) {
             parts.push(this.range.toString());
         }
         
@@ -512,6 +516,7 @@ async initializeStateManager() {
     changeSite(site) {
         console.log(`Changing to site: ${site}`);
         this.siteID = site;
+        this.siteName = '';
         this.updateSiteInfo();
         this.updateURL();
         

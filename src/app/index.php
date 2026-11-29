@@ -3,6 +3,7 @@
 // Similar structure but for the interactive app version
 include_once('../../protected/config.php');
 include_once('../../protected/helper_functions.php');
+include_once('../../protected/SitesListModel.class.php');
 
 // URL parsing logic
 $requestUri = $_SERVER['REQUEST_URI'];
@@ -13,6 +14,19 @@ $parts = array_filter(explode('/', trim($path, '/')));
 $siteID = !empty($parts[0]) ? $parts[0] : null;
 $range = !empty($parts[1]) ? intval($parts[1]) : 20;
 $page = !empty($parts[2]) ? $parts[2] : 'maps';
+
+$sitesModel = new SitesListModel();
+$showSiteSelectPopup = false;
+$siteSelectList = '';
+
+if (!$siteID || !$sitesModel->siteIdIsValid($siteID)) {
+    $showSiteSelectPopup = true;
+    $siteID = 'regional';
+    $siteSelectList = $sitesModel->getSitesList('/app');
+}
+
+$siteData = $sitesModel->getSiteData($siteID);
+$siteName = $siteData['siteName'] ?? 'Unknown Area';
 
 // Guard: If the request path looks like an asset path accidentally routed through /app
 // Example: /app/js/app/index.js causes siteID=js, page=index.js
@@ -55,6 +69,7 @@ switch ($brand) {
 
 $obj = array(
     'siteID' => $siteID ?: 'regional',
+    'siteName' => $siteName,
     'brand' => $brand,
     'title' => $title,
     'range' => $range,
@@ -87,7 +102,32 @@ $json = json_encode($obj);
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Merriweather+Sans:wght@400;600;700&family=Rubik:wght@400;500;600&display=swap" rel="stylesheet">
-    
+    <style>
+        @media (max-width: 767px) and (orientation: portrait) {
+            .app-site-popup ul.site-select-list {
+                columns: 1;
+                column-gap: 0;
+                width: min(90vw, 32rem);
+                max-width: none;
+                padding: 0;
+            }
+
+            .app-site-popup ul.site-select-list li {
+                margin: 0 0 10px;
+                border: 1px solid rgba(255, 248, 220, 0.45);
+                border-radius: 10px;
+                background: rgba(255, 255, 255, 0.08);
+                text-align: left;
+            }
+
+            .app-site-popup ul.site-select-list li a {
+                display: block;
+                width: 100%;
+                padding: 12px 16px;
+                box-sizing: border-box;
+            }
+        }
+    </style>
 
 </head>
 <body>
@@ -101,7 +141,6 @@ $json = json_encode($obj);
             
             <div class="site-info" id="site-info">
                 <span id="site-label">Loading...</span>
-                <span id="range-display">Range: <span id="range-value">20</span> miles</span>
             </div>
         </div>
 
@@ -419,6 +458,18 @@ $json = json_encode($obj);
         </section>
     </main>
 
+    <div id="app-site-popup" class="app-site-popup<?php echo $showSiteSelectPopup ? ' dialog' : ''; ?>">
+        <div class="content">
+            <h1>Select View Area</h1>
+            <p>Pick a valid river town to focus the map. Bookmark the URL to revisit quickly.</p>
+            <div class="site-list-controls">
+                <button id="toggle-site-sort" class="site-sort-button" type="button" data-sort="river">Sort: River Order</button>
+            </div>
+            <?php echo $siteSelectList; ?>
+            <p>RBT tracks vessels by radio transponder. Adjust the final URL range value to expand or reduce miles shown.</p>
+        </div>
+    </div>
+
     <!-- Tooltip for navigation -->
     <div id="nav-tooltip" class="nav-tooltip" style="display: none;"></div>
 
@@ -434,5 +485,44 @@ $json = json_encode($obj);
         <?php $appJsMTime = @filemtime(__DIR__ . '/../../dist/html/js/app/index.js'); $v = $appJsMTime ?: time(); ?>
         <script type="module" src="/js/app/index.mjs?v=<?= $v ?>" crossorigin="anonymous"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/date-fns/4.1.0/cdn.min.js"></script>
+        <script>
+            const appSortButton = document.getElementById('toggle-site-sort');
+            const appSiteList = document.getElementById('site-select-list');
+
+            if (appSortButton && appSiteList) {
+                const listItems = Array.from(appSiteList.querySelectorAll('li'));
+                listItems.forEach((item, index) => {
+                    item.dataset.riverIndex = String(index);
+                });
+
+                let sortMode = 'river';
+
+                const applySort = () => {
+                    const items = Array.from(appSiteList.querySelectorAll('li'));
+                    items.sort((a, b) => {
+                        if (sortMode === 'alpha') {
+                            const nameA = (a.dataset.siteName || a.textContent || '').toLowerCase();
+                            const nameB = (b.dataset.siteName || b.textContent || '').toLowerCase();
+                            return nameA.localeCompare(nameB);
+                        }
+
+                        const indexA = Number(a.dataset.riverIndex || '0');
+                        const indexB = Number(b.dataset.riverIndex || '0');
+                        return indexA - indexB;
+                    });
+
+                    items.forEach(item => appSiteList.appendChild(item));
+                    appSortButton.dataset.sort = sortMode;
+                    appSortButton.textContent = sortMode === 'alpha' ? 'Sort: Alphabetical' : 'Sort: River Order';
+                };
+
+                appSortButton.addEventListener('click', () => {
+                    sortMode = sortMode === 'river' ? 'alpha' : 'river';
+                    applySort();
+                });
+
+                applySort();
+            }
+        </script>
 </body>
 </html>

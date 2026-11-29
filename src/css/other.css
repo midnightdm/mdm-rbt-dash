@@ -95,6 +95,24 @@
     font-size: 1.1rem;
 }
 
+.domain-sub-list {
+    list-style: disc;
+    margin: 0.75rem 0 0.25rem 1.5rem;
+    padding-left: 0.75rem;
+}
+
+.domain-sub-list li {
+    margin: 0.35rem 0;
+    padding: 0;
+    background: transparent;
+    border-left: none;
+}
+
+.domain-sub-list a {
+    font-size: 0.95rem;
+    font-weight: 500;
+}
+
 /* Comments section styling */
 .comments-section {
     background: #f8f9fa;
@@ -157,6 +175,10 @@
     
     .domain-list a {
         font-size: 1rem;
+    }
+
+    .domain-sub-list {
+        margin-left: 1rem;
     }
     
     .comments-section {

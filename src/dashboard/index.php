@@ -10,7 +10,7 @@ include_once($autoload);
 
 //Load local classes
 include_once('../../protected/Firestore.class.php');
-include_once('../../protected/DashboardSitesModel.class.php');
+include_once('../../protected/SitesListModel.class.php');
 
 
 // Updated URL parsing for new structure
@@ -28,17 +28,18 @@ $range = !empty($parts[1]) ? intval($parts[1]) : 20;
 
 
 //Load site configuration
-$asm = new DashboardSitesModel();
 
-if ($siteID && $asm->siteIdIsValid($siteID)) {
+$sitesListModel = new SitesListModel();
+
+if ($siteID && $sitesListModel->siteIdIsValid($siteID)) {
     $popup = false;
-    $data = $asm->getDashboardSitesDocument($siteID);
+    $data = $sitesListModel->getSiteData($siteID);
 } else {
     // Show hero page with site selection
     $siteID = "regional";
-    $list = $asm->getDashboardSitesList();
+    $list = $sitesListModel->getSitesList();
     $popup = true;
-    $data = $asm->getDashboardSitesDocument($siteID);
+    $data = $sitesListModel->getSiteData($siteID);
 }
 
 
@@ -73,6 +74,32 @@ $json = json_encode($obj);
   <link rel="stylesheet" href="/css/dashboard.css"> 
   <link rel="stylesheet" href="/css/highway-mile-marker.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" />
+  <style>
+    @media (max-width: 767px) and (orientation: portrait) {
+      #popup2 ul.site-select-list {
+        columns: 1;
+        column-gap: 0;
+        width: min(90vw, 32rem);
+        max-width: none;
+        padding: 0;
+      }
+
+      #popup2 ul.site-select-list li {
+        margin: 0 0 10px;
+        border: 1px solid rgba(255, 248, 220, 0.45);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.08);
+        text-align: left;
+      }
+
+      #popup2 ul.site-select-list li a {
+        display: block;
+        width: 100%;
+        padding: 12px 16px;
+        box-sizing: border-box;
+      }
+    }
+  </style>
   <title>Riverboat Tracker Dashboard</title>
 </head>
 <body>
@@ -179,6 +206,9 @@ $json = json_encode($obj);
        
       <h1>Select View Area</h1> 
       <p>Pick a valid river town on which to focus the map .  Bookmark the URL with whatever name you'd like to revisit. </p>
+      <div class="site-list-controls">
+        <button id="toggle-site-sort" class="second-button" type="button" data-sort="river">Sort: River Order</button>
+      </div>
       <?php echo $list ?>
       <p>RBT tracks vessels by radio transponder. Our current receiving range is between Bellevue and Bettendorf. The URL ends with a mile range number you can change.</p>
       <ul>
@@ -224,7 +254,8 @@ $json = json_encode($obj);
 
    <script src="https://vjs.zencdn.net/8.3.0/video.min.js"></script>
 
-   <script src="https://cdnjs.cloudflare.com/ajax/libs/videojs-youtube/3.0.1/Youtube.js"></script>
+   <!-- script src="https://cdnjs.cloudflare.com/ajax/libs/videojs-youtube/3.0.1/Youtube.js"></script -->
+   <script src="https://cdnjs.cloudflare.com/ajax/libs/videojs-youtube/3.0.2/Youtube.min.js"></script> 
 
   <script type="text/JavaScript">
     //Detect screen resolution and adjust clock size
@@ -243,5 +274,46 @@ $json = json_encode($obj);
     }
     window.addEventListener('resize', resizeClock);
     resizeClock();
+
+    // Toggle Select View Area list sorting between source order and alphabetical.
+    const sortButton = document.getElementById('toggle-site-sort');
+    const siteList = document.getElementById('site-select-list');
+
+    if (sortButton && siteList) {
+      const listItems = Array.from(siteList.querySelectorAll('li'));
+      listItems.forEach((item, index) => {
+        item.dataset.riverIndex = String(index);
+      });
+
+      let sortMode = 'river';
+
+      const applySort = () => {
+        const items = Array.from(siteList.querySelectorAll('li'));
+
+        items.sort((a, b) => {
+          if (sortMode === 'alpha') {
+            const nameA = (a.dataset.siteName || a.textContent || '').toLowerCase();
+            const nameB = (b.dataset.siteName || b.textContent || '').toLowerCase();
+            return nameA.localeCompare(nameB);
+          }
+
+          const indexA = Number(a.dataset.riverIndex || '0');
+          const indexB = Number(b.dataset.riverIndex || '0');
+          return indexA - indexB;
+        });
+
+        items.forEach(item => siteList.appendChild(item));
+
+        sortButton.dataset.sort = sortMode;
+        sortButton.textContent = sortMode === 'alpha' ? 'Sort: Alphabetical' : 'Sort: River Order';
+      };
+
+      sortButton.addEventListener('click', () => {
+        sortMode = sortMode === 'river' ? 'alpha' : 'river';
+        applySort();
+      });
+
+      applySort();
+    }
   </script>
 </body>

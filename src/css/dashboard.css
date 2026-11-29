@@ -556,6 +556,59 @@ ul#all-vessels {
    background-color: brown;
   }
 
+  #popup2 .content {
+    overflow-y: auto;
+  }
+
+  #popup2 .site-list-controls {
+    text-align: center;
+    margin: 8px 0 10px;
+  }
+
+  #popup2 .site-list-controls .second-button {
+    margin-top: 0;
+    padding: 8px 16px;
+    font-size: 14px;
+  }
+
+  #popup2 ul.site-select-list {
+    list-style: none;
+    padding: 0 12px;
+    margin: 0 auto 12px;
+    columns: 2;
+    column-gap: 150px;
+    max-width: 480px;
+  }
+
+  #popup2 ul.site-select-list li {
+    break-inside: avoid;
+    margin: 2px 0;
+    width: 100%;
+    white-space: nowrap;
+  }
+
+  #popup2 ul.site-select-list li.iowa,
+  #popup2 ul.site-select-list li.Iowa {
+    text-align: left;
+  }
+
+  #popup2 ul.site-select-list li.illinois,
+  #popup2 ul.site-select-list li.Illinois {
+    text-align: right;
+  }
+
+  #popup2 ul.site-select-list li a {
+    color: #fff8dc;
+    text-decoration: none;
+    display: inline-block;
+    padding: 2px 0;
+    font-size: 0.95rem;
+  }
+
+  #popup2 ul.site-select-list li a:hover {
+    text-decoration: underline;
+  }
+
   .popup.dialog .content a {
    text-decoration: chartreuse;
   }

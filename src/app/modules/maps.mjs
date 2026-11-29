@@ -39,6 +39,10 @@ export class MapsModule {
         this.activeMapButton = null;
         this.originalMapCenter = null;
         this.originalMapZoom = null;
+
+        // Zoom diagnostics UI and expected configured zoom
+        this.zoomLevelDisplay = null;
+        this.configuredMapZoomLevel = null;
     }
 
     async initialize() {
@@ -87,7 +91,7 @@ export class MapsModule {
 
     async loadSiteConfig() {
         try {
-            const response = await fetch('/shared/site-config.json');
+            const response = await fetch('/shared/site-config-new.json');
             const siteData = await response.json();
             
             // Store global config values
@@ -108,6 +112,7 @@ export class MapsModule {
             
             // Use the global lab string
             this.lab = this.globalConfig.lab;
+            this.configuredMapZoomLevel = this.getConfiguredMapZoomLevel();
             
             console.log('Loaded site config:', this.config);
             console.log('Global config:', this.globalConfig);
@@ -130,7 +135,13 @@ export class MapsModule {
                 }
             };
             this.lab = this.globalConfig.lab;
+            this.configuredMapZoomLevel = this.getConfiguredMapZoomLevel();
         }
+    }
+
+    getConfiguredMapZoomLevel() {
+        const parsedZoom = Number(this.config?.mapZoomLevel);
+        return Number.isFinite(parsedZoom) ? parsedZoom : 15;
     }
 
     // Load shared marker configuration from JSON file
@@ -303,9 +314,12 @@ export class MapsModule {
         console.log('Found map container:', mapElement.id);
 
         try {
+            const configuredZoom = this.getConfiguredMapZoomLevel();
+            this.configuredMapZoomLevel = configuredZoom;
+
             // Create the main map (equivalent to LiveScanModel.map1)
             this.map1 = new google.maps.Map(mapElement, {
-                zoom: this.config.mapZoomLevel || 15,
+                zoom: configuredZoom,
                 center: mapCenter,
                 mapTypeId: 'roadmap',
                 disableDefaultUI: true,
@@ -314,6 +328,17 @@ export class MapsModule {
 
             this.infoWindow = new google.maps.InfoWindow();
             this.googleMapsLoaded = true;
+
+            this.ensureZoomLevelDisplay();
+            this.updateZoomLevelDisplay(this.map1.getZoom());
+
+            this.map1.addListener('zoom_changed', () => {
+                this.updateZoomLevelDisplay(this.map1.getZoom());
+            });
+
+            google.maps.event.addListenerOnce(this.map1, 'idle', () => {
+                this.updateZoomLevelDisplay(this.map1.getZoom());
+            });
             
             console.log('Google Map initialized successfully');
             
@@ -327,6 +352,58 @@ export class MapsModule {
             console.error('Error creating Google Map:', error);
             this.googleMapsLoaded = false;
         }
+    }
+
+    ensureZoomLevelDisplay() {
+        if (!this.map1) return;
+
+        const mapContainer = this.map1.getDiv();
+        if (!mapContainer) return;
+
+        if (this.zoomLevelDisplay && this.zoomLevelDisplay.isConnected) {
+            return;
+        }
+
+        this.zoomLevelDisplay = document.createElement('div');
+        this.zoomLevelDisplay.id = 'map-zoom-level-display';
+        this.zoomLevelDisplay.style.position = 'absolute';
+        this.zoomLevelDisplay.style.right = '10px';
+        this.zoomLevelDisplay.style.bottom = '10px';
+        this.zoomLevelDisplay.style.zIndex = '5';
+        this.zoomLevelDisplay.style.padding = '6px 10px';
+        this.zoomLevelDisplay.style.borderRadius = '4px';
+        this.zoomLevelDisplay.style.background = 'rgba(0, 0, 0, 0.72)';
+        this.zoomLevelDisplay.style.color = '#fff';
+        this.zoomLevelDisplay.style.fontSize = '12px';
+        this.zoomLevelDisplay.style.fontWeight = '600';
+        this.zoomLevelDisplay.style.fontFamily = 'Arial, sans-serif';
+        this.zoomLevelDisplay.style.pointerEvents = 'none';
+        this.zoomLevelDisplay.textContent = 'Zoom cfg: -- | now: --';
+
+        // Ensure absolute positioning anchors to the map container.
+        const computedPosition = window.getComputedStyle(mapContainer).position;
+        if (computedPosition === 'static') {
+            mapContainer.style.position = 'relative';
+        }
+
+        mapContainer.appendChild(this.zoomLevelDisplay);
+    }
+
+    updateZoomLevelDisplay(zoom) {
+        if (!this.googleMapsLoaded || !this.map1) return;
+
+        this.ensureZoomLevelDisplay();
+        if (!this.zoomLevelDisplay) return;
+
+        const configuredZoom = this.configuredMapZoomLevel ?? this.getConfiguredMapZoomLevel();
+        const currentZoom = Number.isFinite(zoom) ? zoom : this.map1.getZoom();
+        const isMatch = configuredZoom === currentZoom;
+
+        this.zoomLevelDisplay.style.background = isMatch
+            ? 'rgba(0, 0, 0, 0.72)'
+            : 'rgba(145, 24, 24, 0.86)';
+        this.zoomLevelDisplay.textContent = `Zoom: ${currentZoom}`;
+
     }
 
     // Create mile markers from shared configuration

@@ -51,7 +51,7 @@ switch ($brand) {
         <h1>Welcome</h1>
         <ul>
             <li>This website maps and logs the radio transponders of riverboats.</li>
-            <li>Our network covers Iowa's Mississippi River border from Sabula to Muscatine</li>
+            <li>Our network covers Iowa's Mississippi River border from Guttenberg to Muscatine</li>
         </ul>
     </div>
 
@@ -65,7 +65,7 @@ switch ($brand) {
                 </div>
             </div>
             <div class="menu-item">
-                <a href="https://www.clintonrivertraffic.com/live" class="menu-button">Interactive App</a>
+                <a href="/app" class="menu-button">Interactive App</a>
                 <div class="tooltip">
                     Best for mobile. Includes waypoint notices, passage logs and live vessel locations.
                 </div>

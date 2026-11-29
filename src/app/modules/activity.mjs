@@ -4,10 +4,14 @@ export class ActivityModule {
         this.app = app;
         this.globalConfig = null;
         this.config = null;
+        this.configLoaded = false;
         this.currentView = 'week'; // 'week', 'month', 'pick-month'
+        this.currentMonthTag = null;
         this.currentData = null;
         this.monthPickerVisible = false;
         this.availableMonths = [];
+        this.activityListSnapshot = null;
+        this.showingVesselDetails = false;
     }
 
     async initialize() {
@@ -17,6 +21,7 @@ export class ActivityModule {
             console.log('🗺️ ActivityModule: Loading site config...');
             await this.loadSiteConfig();
             console.log('✅ ActivityModule: Site config loaded');
+            this.configLoaded = true;
             
             this.setupEventListeners();
             this.removeFilterButtons(); // Remove unnecessary filter buttons
@@ -24,7 +29,9 @@ export class ActivityModule {
             this.setDefaultActiveButton(); // Set "This Week" as active
             this.loadWeekActivity(); // Default to This Week view
         } catch (error) {
+            this.configLoaded = false;
             console.error('❌ ActivityModule: Failed to initialize', error);
+            this.showConfigError(error.message);
         }
     }
 
@@ -38,6 +45,13 @@ export class ActivityModule {
     }
 
     handleSubNavAction(action) {
+        if (!this.configLoaded || !this.config) {
+            const message = `Activity config unavailable for site: ${this.app?.siteID}`;
+            console.warn(message);
+            this.showConfigError(message);
+            return;
+        }
+
         console.log(`Activity sub-nav action: ${action}`);
         this.currentView = action;
         
@@ -66,6 +80,20 @@ export class ActivityModule {
                 this.hideMonthPicker();
             } else if (e.target.id === 'month-picker-overlay') {
                 this.hideMonthPicker();
+            } else {
+                const clickedRow = e.target.closest('.passage-item[data-mmsi]');
+                if (clickedRow) {
+                    const mmsi = clickedRow.dataset.mmsi;
+                    if (mmsi) {
+                        this.openVesselDetails(mmsi);
+                    }
+                    return;
+                }
+
+                const backButton = e.target.closest('.back-to-activity-btn');
+                if (backButton) {
+                    this.navigateBackToActivity();
+                }
             }
         });
         
@@ -73,6 +101,15 @@ export class ActivityModule {
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' && this.monthPickerVisible) {
                 this.hideMonthPicker();
+                return;
+            }
+
+            if ((e.key === 'Enter' || e.key === ' ') && e.target?.classList?.contains('passage-item')) {
+                const mmsi = e.target.dataset?.mmsi;
+                if (mmsi) {
+                    e.preventDefault();
+                    this.openVesselDetails(mmsi);
+                }
             }
         });
     }
@@ -114,8 +151,14 @@ export class ActivityModule {
     }
 
     async loadSiteConfig() {     
-        const response = await fetch('/shared/site-config.json');
+        const response = await fetch('/shared/site-config-new.json');
+        if (!response.ok) {
+            throw new Error(`Failed to fetch /shared/site-config-new.json (HTTP ${response.status})`);
+        }
+
         const siteData = await response.json();
+        const siteIdRaw = this.app?.siteID;
+        const siteIdNormalized = String(siteIdRaw || '').trim().toLowerCase();
         
         // Store global config values
         this.globalConfig = {
@@ -127,11 +170,15 @@ export class ActivityModule {
         };
         
         // Get site-specific config
-        this.config = siteData.sites[this.app.siteID];
+        const sites = siteData?.sites || {};
+        this.config = sites[siteIdRaw] || sites[siteIdNormalized];
         
         if (!this.config) {
-            throw new Error(`Site configuration not found for: ${this.app.siteID}`);
+            const keys = Object.keys(sites).join(', ');
+            throw new Error(`Site configuration not found for: ${siteIdRaw}. Available sites: ${keys}`);
         }
+
+        console.log(`📍 Activity site config resolved: requested="${siteIdRaw}" normalized="${siteIdNormalized}" matched="${this.config.siteID}"`);
     }
 
     // Helper function to fetch monthly data from API
@@ -154,6 +201,13 @@ export class ActivityModule {
     async loadWeekActivity() {
         const activityList = document.getElementById('activity-list');
         activityList.innerHTML = '<div class="loading">Loading weekly vessel activity...</div>';
+        this.showingVesselDetails = false;
+        this.currentMonthTag = null;
+
+        if (!this.config || !this.config.sitePassagePoint) {
+            this.showConfigError('Site passage point configuration is missing.');
+            return;
+        }
         
         try {
             const now = new Date();
@@ -198,6 +252,14 @@ export class ActivityModule {
     async loadMonthlyActivity(monthTag) {
         const activityList = document.getElementById('activity-list');
         activityList.innerHTML = '<div class="loading">Loading monthly vessel activity...</div>';
+        this.showingVesselDetails = false;
+        this.currentMonthTag = monthTag;
+        this.currentView = 'month';
+
+        if (!this.config || !this.config.sitePassagePoint) {
+            this.showConfigError('Site passage point configuration is missing.');
+            return;
+        }
         
         try {
             const monthData = await this.fetchMonthlyData(monthTag);
@@ -215,21 +277,24 @@ export class ActivityModule {
 
     // Extract passages for a specific date range (last N days)
     extractPassagesForDateRange(data, days) {
+        if (!this.config || !this.config.sitePassagePoint) {
+            return [];
+        }
+
         const now = new Date();
         const startDate = new Date(now.getTime() - (days * 24 * 60 * 60 * 1000));
         const results = [];
+        const passagePoint = this.config.sitePassagePoint;
         
-        const passagePoint = this.config.sitePassagePoint; // e.g. 'm440', 'm497', 'delta'
-        const passagePointName = this.config.sitePassagePointName || passagePoint; // Fallback if name not set
         for (const day in data) {
             for (const mmsi in data[day]) {
                 const vessel = data[day][mmsi];
                 const events = vessel.passageEvents || {};
                 
-                // Find matching passage point
-                const matchKey = Object.keys(events).find(k => k.startsWith(passagePoint));
-                if (matchKey) {
-                    const timestamp = events[matchKey] * 1000;
+                // Find matching passage point (checks exact match, then variations with suffixes)
+                const waypointData = this.findWaypointData(events, passagePoint);
+                if (waypointData) {
+                    const timestamp = waypointData * 1000;
                     const passageDate = new Date(timestamp);
                     
                     if (passageDate >= startDate && passageDate <= now) {
@@ -237,7 +302,46 @@ export class ActivityModule {
                             vesselName: vessel.vesselName || 'Unknown Vessel',
                             direction: vessel.passageDirection || 'Unknown',
                             time: passageDate,
-                            mmsi: mmsi,
+                            mmsi: this.normalizeVesselMmsi(mmsi, vessel),
+                            type: vessel.vesselType || 'Unknown'
+                        });
+                    }
+                }
+            }
+        }
+        
+        return results.sort((a, b) => b.time - a.time); // newest first
+    }
+
+    // Extract passages for a specific date range, with optional date bounds
+    extractPassagesForDateRangeInMonth(data, days, monthStart, monthEnd) {
+        if (!this.config || !this.config.sitePassagePoint) {
+            return [];
+        }
+
+        // Use month boundaries instead of "now" for historical data
+        const startDate = new Date(monthStart.getTime() - (days * 24 * 60 * 60 * 1000));
+        const endDate = monthEnd;
+        const results = [];
+        const passagePoint = this.config.sitePassagePoint;
+        
+        for (const day in data) {
+            for (const mmsi in data[day]) {
+                const vessel = data[day][mmsi];
+                const events = vessel.passageEvents || {};
+                
+                // Find matching passage point (checks exact match, then variations with suffixes)
+                const waypointData = this.findWaypointData(events, passagePoint);
+                if (waypointData) {
+                    const timestamp = waypointData * 1000;
+                    const passageDate = new Date(timestamp);
+                    
+                    if (passageDate >= startDate && passageDate <= endDate) {
+                        results.push({
+                            vesselName: vessel.vesselName || 'Unknown Vessel',
+                            direction: vessel.passageDirection || 'Unknown',
+                            time: passageDate,
+                            mmsi: this.normalizeVesselMmsi(mmsi, vessel),
                             type: vessel.vesselType || 'Unknown'
                         });
                     }
@@ -250,6 +354,10 @@ export class ActivityModule {
 
     // Extract all passages for a full month
     extractPassagesForMonth(data) {
+        if (!this.config || !this.config.sitePassagePoint) {
+            return [];
+        }
+
         const results = [];
         const passagePoint = this.config.sitePassagePoint;
         
@@ -258,16 +366,17 @@ export class ActivityModule {
                 const vessel = data[day][mmsi];
                 const events = vessel.passageEvents || {};
                 
-                const matchKey = Object.keys(events).find(k => k.startsWith(passagePoint));
-                if (matchKey) {
-                    const timestamp = events[matchKey] * 1000;
+                // Find matching passage point (checks exact match, then variations with suffixes)
+                const waypointData = this.findWaypointData(events, passagePoint);
+                if (waypointData) {
+                    const timestamp = waypointData * 1000;
                     const passageDate = new Date(timestamp);
                     
                     results.push({
                         vesselName: vessel.vesselName || 'Unknown Vessel',
                         direction: vessel.passageDirection || 'Unknown',
                         time: passageDate,
-                        mmsi: mmsi,
+                        mmsi: this.normalizeVesselMmsi(mmsi, vessel),
                         type: vessel.vesselType || 'Unknown'
                     });
                 }
@@ -335,6 +444,8 @@ export class ActivityModule {
     // Display passages in the activity list
     displayPassages(passages) {
         const activityList = document.getElementById('activity-list');
+        this.showingVesselDetails = false;
+        this.activityListSnapshot = null;
         
         if (!passages || passages.length === 0) {
             activityList.innerHTML = '<div class="placeholder">No vessel passages found for this period</div>';
@@ -345,9 +456,12 @@ export class ActivityModule {
             const formattedTime = this.formatPassageTime(passage.time);
             const isPassenger = this.isPassengerVessel(passage.type);
             const labelClass = isPassenger ? 'passenger-vessel' : 'commercial-vessel';
+            const mmsi = passage.mmsi ? String(passage.mmsi) : '';
+            const mmsiAttr = mmsi ? ` data-mmsi="${mmsi}"` : '';
+            const accessibilityAttr = mmsi ? ' role="button" tabindex="0" aria-label="Open vessel history"' : '';
             
             return `
-                <div class="passage-item">
+                <div class="passage-item"${mmsiAttr}${accessibilityAttr}>
                     <div class="passage-time">${formattedTime}</div>
                     <div class="passage-vessel ${labelClass}">${passage.vesselName}</div>
                     <div class="passage-direction">${this.capitalizeFirst(passage.direction)}</div>
@@ -382,6 +496,213 @@ export class ActivityModule {
     capitalizeFirst(str) {
         if (!str) return str;
         return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+    }
+
+    normalizeVesselMmsi(rawKey, vessel) {
+        const fromPayload = vessel?.passageVesselID;
+        if (fromPayload !== undefined && fromPayload !== null && String(fromPayload).trim() !== '') {
+            return String(fromPayload);
+        }
+
+        const raw = String(rawKey || '');
+        const digits = raw.match(/(\d{6,10})$/);
+        return digits ? digits[1] : raw;
+    }
+
+    async openVesselDetails(mmsi) {
+        if (!mmsi) return;
+
+        const activityList = document.getElementById('activity-list');
+        const activityHeader = document.getElementById('activity-date-label');
+        if (!activityList) return;
+
+        if (!this.showingVesselDetails) {
+            this.activityListSnapshot = {
+                html: activityList.innerHTML,
+                headerText: activityHeader ? activityHeader.textContent : ''
+            };
+        }
+
+        activityList.innerHTML = '<div class="loading">Loading vessel details...</div>';
+
+        try {
+            const response = await fetch(`https://mongorest.riverboattracker.com/vessels/${mmsi}`);
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+
+            const vesselData = await response.json();
+            this.renderVesselDetails(vesselData);
+            this.showingVesselDetails = true;
+        } catch (error) {
+            console.error('Error loading activity vessel details:', error);
+            activityList.innerHTML = `
+                <div class="error">
+                    Failed to load vessel details.
+                    <button class="back-to-list-btn back-to-activity-btn">Back to Activity</button>
+                </div>
+            `;
+            this.showingVesselDetails = true;
+        }
+    }
+
+    renderVesselDetails(vesselData) {
+        const activityList = document.getElementById('activity-list');
+        if (!activityList) return;
+
+        const siteWaypoints = this.config?.siteWaypoints || [];
+        const siteName = this.config?.siteName || 'Current';
+        const processedPassages = this.processPassageData(vesselData.vesselPassages, siteWaypoints);
+
+        activityList.innerHTML = `
+            <div class="vessel-details">
+                <div class="vessel-header">
+                    <button class="back-to-list-btn back-to-activity-btn">Back to Activity</button>
+                    <h2>${vesselData.vesselName} Passages</h2>
+                </div>
+
+                <div class="vessel-info">
+                    ${vesselData.vesselHasImage ? `
+                        <img src="${vesselData.vesselImageUrl}" alt="${vesselData.vesselName}" class="vessel-image">
+                    ` : ''}
+                    <div class="vessel-specs">
+                        <p><strong>MMSI:</strong> ${vesselData.vesselID}</p>
+                        <p><strong>Type:</strong> ${vesselData.vesselType}</p>
+                    </div>
+                </div>
+
+                <div class="passage-info">
+                    <p>This log shows the direction and time this vessel passed the waypoints listed below for the <strong>${siteName}</strong> view.</p>
+                </div>
+
+                ${processedPassages.length > 0 ? `
+                    <div class="passages-table-container">
+                        <table class="passages-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    ${siteWaypoints.map(wp => `<th>${wp.label}</th>`).join('')}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${processedPassages.map(passage => `
+                                    <tr>
+                                        <td class="date-cell">${passage.formattedDate}</td>
+                                        ${siteWaypoints.map(wp => `
+                                            <td class="waypoint-cell">
+                                                ${passage.waypoints[wp.name] || '---'}
+                                            </td>
+                                        `).join('')}
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                ` : `
+                    <div class="no-passages">
+                        <p>No passage data available for the ${siteName} waypoints.</p>
+                    </div>
+                `}
+            </div>
+        `;
+    }
+
+    navigateBackToActivity() {
+        const activityList = document.getElementById('activity-list');
+        const activityHeader = document.getElementById('activity-date-label');
+        if (!activityList) return;
+
+        if (this.activityListSnapshot?.html) {
+            activityList.innerHTML = this.activityListSnapshot.html;
+            if (activityHeader && this.activityListSnapshot.headerText !== undefined) {
+                activityHeader.textContent = this.activityListSnapshot.headerText;
+            }
+        } else if (this.currentView === 'month' && this.currentMonthTag) {
+            this.loadMonthlyActivity(this.currentMonthTag);
+        } else {
+            this.loadWeekActivity();
+        }
+
+        this.showingVesselDetails = false;
+    }
+
+    processPassageData(vesselPassages, siteWaypoints) {
+        const processedPassages = [];
+        const waypointNames = siteWaypoints.map(wp => wp.name);
+        const sortedDates = Object.keys(vesselPassages || {}).sort((a, b) => new Date(b) - new Date(a));
+
+        for (const date of sortedDates) {
+            const passage = vesselPassages[date];
+            const waypoints = {};
+            let hasDataForSite = false;
+
+            for (const waypointName of waypointNames) {
+                const waypointData = this.findWaypointData(passage.passageEvents, waypointName);
+                if (waypointData) {
+                    waypoints[waypointName] = this.formatWaypointTime(waypointData, passage.passageDirection);
+                    hasDataForSite = true;
+                } else {
+                    waypoints[waypointName] = '---';
+                }
+            }
+
+            if (hasDataForSite) {
+                processedPassages.push({
+                    date,
+                    formattedDate: this.formatDate(date),
+                    waypoints,
+                    direction: passage.passageDirection
+                });
+            }
+        }
+
+        return processedPassages;
+    }
+
+    findWaypointData(passageEvents, waypointName) {
+        if (!passageEvents) return null;
+
+        if (passageEvents[waypointName]) {
+            return passageEvents[waypointName];
+        }
+
+        const variations = ['dp', 'up', 'da', 'ua', 'a', 'p'];
+        for (const variation of variations) {
+            const key = waypointName + variation;
+            if (passageEvents[key]) {
+                return passageEvents[key];
+            }
+        }
+
+        return null;
+    }
+
+    formatWaypointTime(timestamp, direction) {
+        const date = new Date(timestamp * 1000);
+        const timeString = date.toLocaleTimeString('en-US', {
+            hour: 'numeric',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: true
+        });
+
+        const directionIcon = direction === 'upriver'
+            ? '<img src="https://storage.googleapis.com/www.clintonrivertraffic.com/images/uparr.png" alt="↑" class="direction-icon">'
+            : '<img src="https://storage.googleapis.com/www.clintonrivertraffic.com/images/dwnarr.png" alt="↓" class="direction-icon">';
+
+        return `${timeString} ${directionIcon}`;
+    }
+
+    formatDate(dateString) {
+        const date = new Date(dateString);
+        return `${date.getMonth() + 1}/${date.getDate()}/${date.getFullYear()}`;
+    }
+
+    showConfigError(message) {
+        const activityList = document.getElementById('activity-list');
+        if (activityList) {
+            activityList.innerHTML = `<div class="error">${message}</div>`;
+        }
     }
 
     // Show month picker interface as modal
@@ -444,6 +765,7 @@ export class ActivityModule {
         const selectedMonth = monthSelect.value;
         if (selectedMonth) {
             this.hideMonthPicker();
+            this.currentView = 'month';
             this.loadMonthlyActivity(selectedMonth);
         }
     }
@@ -496,5 +818,25 @@ export class ActivityModule {
     cleanup() {
         console.log('Cleaning up Activity module');
         this.hideMonthPicker();
+    }
+
+    findWaypointData(passageEvents, waypointName) {
+        if (!passageEvents) return null;
+
+        // Check for exact match first
+        if (passageEvents[waypointName]) {
+            return passageEvents[waypointName];
+        }
+
+        // Check variations with suffixes (da, ua, dp, up, a, p)
+        const variations = ['dp', 'up', 'da', 'ua', 'a', 'p'];
+        for (const variation of variations) {
+            const key = waypointName + variation;
+            if (passageEvents[key]) {
+                return passageEvents[key];
+            }
+        }
+
+        return null;
     }
 }

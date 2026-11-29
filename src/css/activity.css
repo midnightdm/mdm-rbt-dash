@@ -39,6 +39,15 @@
     transform: translateX(4px);
 }
 
+.passage-item[data-mmsi] {
+    cursor: pointer;
+}
+
+.passage-item[data-mmsi]:focus {
+    outline: 3px solid rgba(52, 152, 219, 0.45);
+    outline-offset: 2px;
+}
+
 .passage-time {
     flex: 2;
     font-size: 0.9rem;

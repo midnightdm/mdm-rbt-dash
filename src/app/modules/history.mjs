@@ -14,8 +14,12 @@ export class HistoryModule {
         
         // Load site configuration first
         console.log('📍 HistoryModule: Loading site config...');
-        await this.loadSiteConfig();
-        console.log('✅ HistoryModule: Site config loaded');
+        const loadedFromFile = await this.loadSiteConfig();
+        if (loadedFromFile) {
+            console.log('✅ HistoryModule: Site config loaded');
+        } else {
+            console.warn('⚠️ HistoryModule: Using fallback site config');
+        }
         
         this.setupEventListeners();
         this.updatePageContent();
@@ -222,8 +226,14 @@ export class HistoryModule {
 
     async loadSiteConfig() {
         try {
-            const response = await fetch('/shared/site-config.json');
+            const response = await fetch('/shared/site-config-new.json');
+            if (!response.ok) {
+                throw new Error(`Failed to fetch /shared/site-config-new.json (HTTP ${response.status})`);
+            }
+
             const siteData = await response.json();
+            const siteIdRaw = this.app?.siteID;
+            const siteIdNormalized = String(siteIdRaw || '').trim().toLowerCase();
             
             // Store global config values
             this.globalConfig = {
@@ -235,14 +245,17 @@ export class HistoryModule {
             };
             
             // Get site-specific config
-            this.config = siteData.sites[this.app.siteID];
+            const sites = siteData?.sites || {};
+            this.config = sites[siteIdRaw] || sites[siteIdNormalized];
             
             if (!this.config) {
-                throw new Error(`Site configuration not found for: ${this.app.siteID}`);
+                const keys = Object.keys(sites).join(', ');
+                throw new Error(`Site configuration not found for: ${siteIdRaw}. Available sites: ${keys}`);
             }
             
-            console.log('📍 History loaded site config:', this.config);
+            console.log(`📍 History site config resolved: requested="${siteIdRaw}" normalized="${siteIdNormalized}" matched="${this.config.siteID}"`);
             console.log('🌐 History global config:', this.globalConfig);
+            return true;
             
         } catch (error) {
             console.error('❌ Error loading site config in History module:', error);
@@ -259,6 +272,7 @@ export class HistoryModule {
                     {"name": "m506",    "label": "Mile 506"}
                 ]
             };
+            return false;
         }
     }
 

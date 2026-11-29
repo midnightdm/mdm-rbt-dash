@@ -4,6 +4,7 @@ export class OtherModule {
         this.app = app;
         this.config = null;
         this.globalConfig = null;
+        this.availableSites = [];
     }
 
     async initialize() {
@@ -43,6 +44,7 @@ export class OtherModule {
 
         const siteName = this.config?.siteName || 'River Traffic';
         const appTitle = window.appData?.title || siteName;
+        const riverboatSiteLinks = this.buildRiverboatSiteLinks();
 
         const contentHtml = `
             <div class="other-content">
@@ -61,7 +63,10 @@ export class OtherModule {
                     <p>The domain you used to reach this site alters where the river map is centered and which miles of river are shown. The centered river town is listed after domain and /app followed by the range of miles up and downriver of the center spot. You can manually modify the URL in your browser to larger or smaller number to increase or reduce how many vessels are listed. Three varying URLs for this web app are below.</p>
                     <ul class="domain-list">
                         <li><a href="https://clintonrivertraffic.com" target="_blank">clintonrivertraffic.com</a></li>
-                        <li><a href="https://riverboattracker.com" target="_blank">riverboattracker.com</a></li>
+                        <li>
+                            <a href="https://dashboard.riverboattracker.com" target="_blank">riverboattracker.com</a>
+                            ${riverboatSiteLinks}
+                        </li>
                         <li><a href="https://qcrivertraffic.com" target="_blank">qcrivertraffic.com</a></li>
                     </ul>
                 </section>
@@ -77,9 +82,36 @@ export class OtherModule {
         contentArea.innerHTML = contentHtml;
     }
 
+    buildRiverboatSiteLinks() {
+        if (!this.availableSites || this.availableSites.length === 0) {
+            return '';
+        }
+
+        const linksHtml = this.availableSites.map(site => {
+            const range = Number.isFinite(site.mapDefaultRange) ? site.mapDefaultRange : 20;
+            const sitePath = `/app/${site.siteID}/${range}`;
+            const siteUrl = `https://dashboard.riverboattracker.com${sitePath}`;
+            return `
+                <li>
+                    <a href="${siteUrl}" target="_blank">${site.siteName} (${sitePath})</a>
+                </li>
+            `;
+        }).join('');
+
+        return `
+            <ul class="domain-sub-list">
+                ${linksHtml}
+            </ul>
+        `;
+    }
+
     async loadSiteConfig() {
         try {
-            const response = await fetch('/shared/site-config.json');
+            const response = await fetch('/shared/site-config-new.json');
+            if (!response.ok) {
+                throw new Error(`Failed to fetch /shared/site-config-new.json (HTTP ${response.status})`);
+            }
+
             const siteData = await response.json();
             
             // Store global config values
@@ -93,6 +125,13 @@ export class OtherModule {
             
             // Get site-specific config
             this.config = siteData.sites[this.app.siteID];
+
+            // Build available site list for dynamic links
+            this.availableSites = Object.entries(siteData.sites || {}).map(([key, value]) => ({
+                siteID: key,
+                siteName: value?.siteName || key,
+                mapDefaultRange: Number.parseInt(value?.mapDefaultRange, 10) || 20
+            }));
             
             if (!this.config) {
                 throw new Error(`Site configuration not found for: ${this.app.siteID}`);
@@ -108,6 +147,11 @@ export class OtherModule {
                 siteID: 'clinton',
                 siteName: 'Clinton, IA'
             };
+            this.availableSites = [
+                { siteID: 'clinton', siteName: 'Clinton, IA' },
+                { siteID: 'qc', siteName: 'Quad Cities' },
+                { siteID: 'regional', siteName: 'Regional View' }
+            ];
         }
     }
 

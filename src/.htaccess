@@ -29,6 +29,18 @@ RewriteRule ^$ /dashboard/qc [R=301,L]
 RewriteCond %{HTTP_HOST} ^(www\.)?clintonrivertraffic\.com$ [NC]
 RewriteRule ^$ /dashboard/clinton [R=301,L]
 
+
+# FULL bypass for /app/admin
+#RewriteCond %{REQUEST_URI} ^/app/admin(/.*)?$ [NC]
+#RewriteRule ^app/admin(/.*)?$ /app/admin$1 [L]
+
+# /app/anything → /app/index.php
+#RewriteCond %{REQUEST_FILENAME} !-f
+#RewriteCond %{REQUEST_FILENAME} !-d
+#RewriteRule ^app/(.*)$ /app/index.php [QSA,L]
+
+
+
 # -------------------------------
 # Route section-based requests
 # -------------------------------
@@ -46,6 +58,11 @@ RewriteRule ^dashboard/(.*)$ /dashboard/index.php [QSA,L]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^(manage|admin)/(.*)$ /$1/index.php [QSA,L]
+
+# -------------------------------
+# Prevent /admin from being treated as a city name
+# -------------------------------
+RewriteRule ^admin/?$ /admin/index.php [L]
 
 # -------------------------------
 # City-level landing pages

@@ -292,7 +292,7 @@ main {
 
 /* Activity page needs extra padding to show content below sub-nav */
 #activity-page .page-header {
-    padding: 6rem 1rem 1rem 1rem;
+    padding: 3rem 1rem 1rem 1rem;
 }
 
 /* Maps page should keep minimal padding */
@@ -493,7 +493,7 @@ img.dir-img {
 
 /* Page Header with Submenu - hidden since moved to settings dialog */
 .page-header {
-    padding: 6rem 2rem;
+    padding: 3rem 2rem;
     background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
     color: white;
     margin-bottom: 0;
@@ -1024,6 +1024,101 @@ img.dir-img {
 
 .settings-overlay.active .settings-dialog {
     transform: scale(1);
+}
+
+/* Site selection modal (shown when app route has missing/invalid siteID) */
+.app-site-popup {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 2200;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+.app-site-popup.dialog {
+    opacity: 1;
+    visibility: visible;
+}
+
+.app-site-popup .content {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(920px, 92vw);
+    max-height: 78vh;
+    overflow-y: auto;
+    background: #5b2f2f;
+    color: #f4f4f4;
+    border-radius: 10px;
+    padding: 16px 18px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+.app-site-popup .content h1 {
+    font-size: 1.9rem;
+    margin-bottom: 10px;
+}
+
+.app-site-popup .content p {
+    margin: 0 0 10px;
+}
+
+.app-site-popup .site-list-controls {
+    text-align: center;
+    margin: 8px 0 10px;
+}
+
+.app-site-popup .site-sort-button {
+    border: none;
+    border-radius: 6px;
+    background: #0a4d9a;
+    color: #fff;
+    padding: 8px 16px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.app-site-popup .site-sort-button:active {
+    background: #08376f;
+}
+
+.app-site-popup ul.site-select-list {
+    list-style: none;
+    padding: 0 10px;
+    margin: 0 auto 12px;
+    columns: 2;
+    column-gap: 150px;
+    max-width: 480px;
+}
+
+.app-site-popup ul.site-select-list li {
+    break-inside: avoid;
+    margin: 2px 0;
+    white-space: nowrap;
+}
+
+.app-site-popup ul.site-select-list li.iowa,
+.app-site-popup ul.site-select-list li.Iowa {
+    text-align: left;
+}
+
+.app-site-popup ul.site-select-list li.illinois,
+.app-site-popup ul.site-select-list li.Illinois {
+    text-align: right;
+}
+
+.app-site-popup ul.site-select-list li a {
+    color: #fff8dc;
+    text-decoration: none;
+    display: inline-block;
+    padding: 2px 0;
+}
+
+.app-site-popup ul.site-select-list li a:hover {
+    text-decoration: underline;
 }
 
 .settings-header {
