@@ -1516,7 +1516,43 @@
       "sitePassagePoint": "m497",
       "sitePassagePointName": "Mile Marker 497",
       "siteName": "Regional View",
-      "siteWaypoints": [],
+      "siteWaypoints": [
+        {
+          "name": "m581",
+          "label": "Marker 581, downtown Dubuque, IA",
+          "mile": 581
+        },
+        {
+          "name": "m537",
+          "label": "Savanna, IL",
+          "mile": 537
+        },
+        {
+          "name": "m518",
+          "label": "Marker 518, Clinton drawbridge",
+          "mile": 518
+        },
+        {
+          "name": "m502",
+          "label": "Marker 502 by Princeton, IA",
+          "mile": 502
+        },
+        {
+          "name": "m472",
+          "label": "M-472 in Buffalo, Iowa",
+          "mile": 472
+        },
+        {
+          "name": "m457",
+          "label": "M-457 by Lock 16 Muscatine",
+          "mile": 457
+        },
+        {
+          "name": "m442",
+          "label": "M-442 10 miles above New Boston",
+          "mile": 442
+        }
+      ],
       "zoom": 0,
       "promoSources": [],
       "videoIsPassingCloseup": false,
